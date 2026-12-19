@@ -15,6 +15,8 @@ Jeu 3D de garde forestier dans le navigateur (Three.js, sans installation).
 
 - Quad tout-terrain et 3 circuits chronométrés (forêt, pâturages, cimes) avec médailles et records
 
+- Carrière : 6 grades avec avantages réels, réputation de la vallée de 0 à 100 % en 5 paliers, missions du jour, journal (J)
+
 À venir : intégration Playgama.
 
 Lancer : servir le dossier avec n'importe quel serveur web statique et ouvrir `index.html`.

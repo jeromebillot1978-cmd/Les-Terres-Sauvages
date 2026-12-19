@@ -3,6 +3,7 @@ import {THREE,S,toast,V,mulberry32} from './core.js';
 import {H,SITES,pushOut,addCol,T,ENV} from './world.js';
 import {SND,burst} from './fx.js';
 import {SV} from './survival.js';
+import {stat} from './progress.js';
 
 export const FARMS=[
   {id:'poule',name:'Le poulailler',site:SITES.henhouse},
@@ -51,14 +52,15 @@ function refreshWaters(){FARM_WATERS.length=0;for(const t of LIST)if(t.k==='trou
 export function farmContext(P){for(const t of LIST){if(FS.done.includes(t.id))continue;if(Math.hypot(P.pos.x-t.x,P.pos.z-t.z)<2.8){const T_=TASKS[t.k],c=T_.cost;return{k:'farm',t,l:has(c)?`${T_.label}${Object.keys(c).length?' — '+costTxt(c):''} (E)`:`${T_.label} : il faut ${costTxt(c)}`}}}return null}
 // renvoie {hold, done()} pour que le jeu lance l'action « maintenue »
 export function farmUse(c,addRep){const t=c.t,T_=TASKS[t.k];if(!has(T_.cost)){toast(`Il te manque des matériaux : ${costTxt(T_.cost)}.`,'warn');return null}
-  return{hold:T_.hold,done(){for(const[k,v]of Object.entries(T_.cost))SV.inv[k]-=v;for(const[k,v]of Object.entries(T_.gain||{}))SV.inv[k]+=v;FS.done.push(t.id);drawTask(t);refreshWaters();SND.pick();burst(V(t.x,H(t.x,t.z)+.6,t.z),0xd8b98a,14,3,.35,.8);
+  return{hold:T_.hold,done(){for(const[k,v]of Object.entries(T_.cost))SV.inv[k]-=v;for(const[k,v]of Object.entries(T_.gain||{}))SV.inv[k]+=v;FS.done.push(t.id);stat('farmTask');drawTask(t);refreshWaters();SND.pick();burst(V(t.x,H(t.x,t.z)+.6,t.z),0xd8b98a,14,3,.35,.8);
     const f=t.farm,n=f.tasks.filter(x=>FS.done.includes(x.id)).length;
     if(farmDone(f)){addRep(80,`${f.name} est rénovée ! Les fermiers vont revenir.`);SND.chime();toast('Chaque matin, les fermiers reconnaissants te laissent des provisions.','gold')}else addRep(12,`${TASKS[t.k].label} : fait (${n}/${f.tasks.length}).`)}}}
 // provisions au lever du soleil
 let lastDay=null;
-export function farmTick(){const d=ENV.day;if(lastDay!=null&&d<lastDay){const n=farmsRestored();if(n){SV.inv.baie+=2*n;SV.inv.bois+=2*n;SV.inv.pierre+=n;toast(`Provisions des fermiers : +${2*n} baies, +${2*n} bois, +${n} pierres.`,'gold')}}lastDay=d}
+export function farmTick(){const d=ENV.day;if(lastDay!=null&&d<lastDay){const n=farmsRestored()*(S.farmMult||1);if(n){SV.inv.baie+=2*n;SV.inv.bois+=2*n;SV.inv.pierre+=n;toast(`Provisions des fermiers : +${2*n} baies, +${2*n} bois, +${n} pierres.`,'gold')}}lastDay=d}
 export function farmMap(g,edge){for(const f of FARMS){const[x,y]=edge(f.site.x,f.site.z),ok=farmDone(f),n=f.tasks.filter(t=>FS.done.includes(t.id)).length;
   g.fillStyle=ok?'#58c374':'#c8823a';g.beginPath();g.moveTo(x,y-9);g.lineTo(x+8,y-2);g.lineTo(x+8,y+7);g.lineTo(x-8,y+7);g.lineTo(x-8,y-2);g.fill();if(!ok){g.fillStyle='#fff';g.font='bold 13px Figtree,sans-serif';g.textAlign='center';g.fillText(n+'/'+f.tasks.length,x,y+22)}}}
 export function farmNearest(P){let best=null,bd=1e9;for(const f of FARMS)if(!farmDone(f)){const d=Math.hypot(P.pos.x-f.site.x,P.pos.z-f.site.z);if(d<bd){bd=d;best=f}}return best}
+export const farmProgress=()=>({done:FS.done.length,total:LIST.length});
 export function farmSave(){return FS.done.slice()}
 export function farmLoad(d){FS.done=Array.isArray(d)?d:[];for(const t of LIST)drawTask(t);refreshWaters()}

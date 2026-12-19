@@ -2,6 +2,7 @@
 import {THREE,S,toast,clamp,V,RR,mulberry32} from './core.js';
 import {H,SITES,ENV,WR,zoneAt,pathDist,addCol,T,nightAmt} from './world.js';
 import {SND,burst} from './fx.js';
+import {stat} from './progress.js';
 
 const $=id=>document.getElementById(id);
 export const SV={food:100,heat:100,inv:{bois:0,pierre:0,baie:0},cabin:null,camps:[]};
@@ -83,7 +84,7 @@ export function survUse(c){const P=S.P;
   return false}
 export function survTick(dt){const P=S.P;
   // ramassage en passant dessus
-  for(const r of RES){if(r.back>0){r.back-=dt;if(r.back<=0)r.g.visible=true;continue}if(Math.abs(P.pos.x-r.x)<1.3&&Math.abs(P.pos.z-r.z)<1.3&&!P.tower){const n=r.k==='baie'?3:r.k==='bois'?2:2;SV.inv[r.k]+=n;r.g.visible=false;r.back=r.k==='baie'?150:240;SND.pick();toast(`+${n} ${NAMES[r.k]} (${SV.inv[r.k]})`)}}
+  for(const r of RES){if(r.back>0){r.back-=dt;if(r.back<=0)r.g.visible=true;continue}if(Math.abs(P.pos.x-r.x)<1.3&&Math.abs(P.pos.z-r.z)<1.3&&!P.tower){const n=r.k==='baie'?3:r.k==='bois'?2:2;SV.inv[r.k]+=n;stat(r.k,n);r.g.visible=false;r.back=r.k==='baie'?150:240;SND.pick();toast(`+${n} ${NAMES[r.k]} (${SV.inv[r.k]})`)}}
   const campD=updCamps(dt);
   // faim : environ 14 minutes de 100 à 0
   SV.food=Math.max(0,SV.food-dt*.12*(P.st<100&&S.input.sprint?1.6:1));

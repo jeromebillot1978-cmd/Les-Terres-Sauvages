@@ -49,7 +49,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #spd{position:absolute;left:50%;bottom:60px;transform:translateX(-50%);padding:6px 16px;font-family:Bitter,serif;font-weight:800;font-size:22px}
 #map{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:160px;height:160px;border-radius:50%;border:2px solid var(--line)}
 #zinfo{position:absolute;right:max(12px,env(safe-area-inset-right));top:180px;width:160px;text-align:center;font-size:12px;color:var(--dim)}#zN{display:block;color:var(--ink);font-weight:800;font-size:13px}
-#sys{position:absolute;right:max(12px,env(safe-area-inset-right));top:232px;display:flex;gap:6px;pointer-events:auto}#sys button{width:44px;height:44px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-weight:800}
+#sys{position:absolute;right:max(12px,env(safe-area-inset-right));top:226px;display:flex;gap:6px;pointer-events:auto}#sys button{width:44px;height:44px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-weight:800}
 #toast{position:absolute;left:50%;top:100px;transform:translateX(-50%);display:grid;gap:6px;justify-items:center;width:min(92vw,560px)}
 #toast div{background:var(--panel);border:1px solid var(--line);padding:8px 14px;border-radius:10px;font-weight:600;text-align:center;animation:tin .3s}#toast .warn{border-color:var(--fire);color:#ffd8c8}#toast .gold{border-color:var(--gold);color:#ffe7a1}
 @keyframes tin{from{opacity:0;transform:translateY(-8px)}}
@@ -57,7 +57,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #flash{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(220,90,20,.55));opacity:0;transition:opacity .25s}
 #keys{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font-size:12px;color:var(--dim);background:var(--panel);padding:6px 12px;border-radius:10px;white-space:nowrap}
 body.touch #keys{display:none}
-@media(max-width:700px){#map{width:110px;height:110px}#zinfo{top:126px;width:110px;font-size:10px}#sys{top:168px}#mission{top:214px;width:min(190px,50vw);padding:8px 10px}#mD{display:none}#top{top:auto;bottom:calc(220px + env(safe-area-inset-bottom));gap:10px;font-size:12px}#det{top:auto;bottom:calc(258px + env(safe-area-inset-bottom))}#race{top:auto;bottom:calc(330px + env(safe-area-inset-bottom))}#spd{bottom:calc(180px + env(safe-area-inset-bottom))}#toast{top:auto;bottom:calc(296px + env(safe-area-inset-bottom))}#prompt{bottom:calc(150px + env(safe-area-inset-bottom));left:30%}#stats{width:min(190px,48vw)}}
+@media(max-width:700px){#map{width:110px;height:110px}#zinfo{top:126px;width:110px;font-size:10px}#sys{top:168px}#mission{top:214px;width:min(190px,50vw);padding:8px 10px}#mD{display:none}#top{flex-wrap:wrap;justify-content:center;white-space:normal;width:min(94vw,380px);row-gap:0;top:auto;bottom:calc(220px + env(safe-area-inset-bottom));gap:10px;font-size:12px}#det{top:auto;bottom:calc(258px + env(safe-area-inset-bottom))}#race{top:auto;bottom:calc(330px + env(safe-area-inset-bottom))}#spd{bottom:calc(180px + env(safe-area-inset-bottom))}#toast{top:auto;bottom:calc(296px + env(safe-area-inset-bottom))}#prompt{bottom:calc(150px + env(safe-area-inset-bottom));left:30%}#stats{width:min(190px,48vw)}}
 
 #touch{position:fixed;inset:0;z-index:12;pointer-events:none}
 #joy{position:absolute;width:124px;height:124px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);transform:translate(-50%,-50%)}
@@ -97,16 +97,16 @@ body.touch #keys{display:none}
     <div id="inv"></div>
   </div>
   <div id="mission" class="pane"><small>MISSION</small><div id="mT"></div><div id="mD"></div><div id="mP"></div></div>
-  <div id="top" class="pane"><span>Forêt <b id="forest">100%</b></span><span>Feux <b id="fires">0</b></span><span>Trésors <b id="tres">0/12</b></span><span>Déchets <b id="lit">0/130</b></span><span>Faune <b id="faune">0/11</b></span></div>
+  <div id="top" class="pane"><span>Vallée <b id="vallee">0%</b></span><span>Forêt <b id="forest">100%</b></span><span>Feux <b id="fires">0</b></span><span>Trésors <b id="tres">0/12</b></span><span>Déchets <b id="lit">0/130</b></span><span>Faune <b id="faune">0/11</b></span></div>
   <div id="det" class="pane hide"></div>
   <div id="race" class="pane hide"><b id="rN"></b><span id="rT">0:00.0</span><small id="rC"></small><small id="rB"></small></div>
   <div id="spd" class="pane hide">0 km/h</div>
   <canvas id="map" width="320" height="320"></canvas>
   <div id="zinfo"><span id="zN"></span><span id="envL"></span></div>
-  <div id="sys"><button id="bPause" aria-label="Pause">II</button><button id="bMute" aria-label="Son">♪</button></div>
+  <div id="sys"><button id="bJournal" aria-label="Journal">J</button><button id="bPause" aria-label="Pause">II</button><button id="bMute" aria-label="Son">♪</button></div>
   <div id="toast"></div>
   <button id="prompt" class="hide"></button>
-  <div id="keys">ZQSD / flèches bouger · Maj courir · Espace sauter · Clic gauche maintenu ou F arroser · E action · B construire · Glisser la souris : caméra · Molette zoom · Échap pause</div>
+  <div id="keys">ZQSD / flèches bouger · Maj courir · Espace sauter · Clic gauche maintenu ou F arroser · E action · B construire · J journal · Glisser la souris : caméra · Molette zoom · Échap pause</div>
 </div>
 
 <div id="touch" class="hide"><div id="joy" class="hide"><div id="knob"></div></div>
@@ -118,7 +118,7 @@ body.touch #keys{display:none}
 </div>
 
 <div id="pause" class="modal hide"><div class="card"><h2>Pause</h2>
-  <div class="help"><b>Déplacements</b><span>ZQSD ou flèches, Maj pour courir, Espace pour sauter</span><b>Arroser</b><span>Maintenir le clic gauche ou F (consomme l’eau de la citerne)</span><b>Action (E)</b><span>Monter aux tours, remplir la citerne, creuser, se reposer au poste, construire la cabane, dormir</span><b>Construire (B)</b><span>Feu de camp, cabane, manger des baies</span><b>Fermes</b><span>Rénove les 5 fermes abandonnées (maisons orange sur la carte) : chaque chantier se fait avec E et demande des matériaux</span><b>Quad</b><span>Monte avec E. Avance/recule et tourne avec ZQSD ou le joystick, Maj pour le turbo. Passe dans l’arche verte d’un circuit pour lancer une course</span><b>Survie</b><span>La faim baisse avec le temps ; le froid vient la nuit, sous la pluie, en montagne et dans l’eau</span><b>Déchets</b><span>Passe dessus pour les ramasser</span><b>Trésors</b><span>Suis le cercle doré, écoute le détecteur, creuse quand il est « brûlant »</span></div>
+  <div class="help"><b>Déplacements</b><span>ZQSD ou flèches, Maj pour courir, Espace pour sauter</span><b>Arroser</b><span>Maintenir le clic gauche ou F (consomme l’eau de la citerne)</span><b>Action (E)</b><span>Monter aux tours, remplir la citerne, creuser, se reposer au poste, construire la cabane, dormir</span><b>Journal (J)</b><span>Missions du jour, réputation de la vallée, carrière, faune, inventaire</span><b>Construire (B)</b><span>Feu de camp, cabane, manger des baies</span><b>Fermes</b><span>Rénove les 5 fermes abandonnées (maisons orange sur la carte) : chaque chantier se fait avec E et demande des matériaux</span><b>Quad</b><span>Monte avec E. Avance/recule et tourne avec ZQSD ou le joystick, Maj pour le turbo. Passe dans l’arche verte d’un circuit pour lancer une course</span><b>Survie</b><span>La faim baisse avec le temps ; le froid vient la nuit, sous la pluie, en montagne et dans l’eau</span><b>Déchets</b><span>Passe dessus pour les ramasser</span><b>Trésors</b><span>Suis le cercle doré, écoute le détecteur, creuse quand il est « brûlant »</span></div>
   <div class="q">Qualité graphique (recharge le jeu) : <button class="qbtn" data-q="high">Élevé</button><button class="qbtn" data-q="medium">Moyen</button><button class="qbtn" data-q="mobile">Mobile</button></div>
   <div class="cta"><button class="big" id="resume">Reprendre</button></div>
 </div></div>
@@ -131,6 +131,18 @@ body.touch #keys{display:none}
   <div class="cta"><button class="big" data-b="close">Fermer</button></div>
 </div></div>
 <style>.opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.opt h3{font-size:18px}.opt small{display:block;color:var(--dim)}.opt button{background:var(--gold);color:#1a1405;font-weight:800;padding:10px 16px;border-radius:10px;min-height:44px}.opt button:disabled{background:#2a332c;color:#7d877f;cursor:default}</style>
+<div id="journal" class="modal hide"><div class="card jcard"><div class="jhead"><h2>Journal du garde</h2><button class="ghost" data-j="close" aria-label="Fermer">✕</button></div>
+  <div id="jTabs"><button data-t="missions">Missions</button><button data-t="vallee">Vallée</button><button data-t="carriere">Carrière</button><button data-t="faune">Faune</button><button data-t="inventaire">Inventaire</button></div>
+  <div id="jBody"></div></div></div>
+<style>
+.jcard{width:min(680px,100%);gap:10px}.jhead{display:flex;justify-content:space-between;align-items:center}.jhead .ghost{min-height:44px;min-width:44px;padding:8px 12px}
+#jTabs{display:flex;gap:6px;flex-wrap:wrap}#jTabs button{padding:8px 14px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid var(--line);min-height:42px;font-weight:600}#jTabs button.on{background:var(--green);border-color:var(--green)}
+#jBody{display:grid;gap:8px}#jBody h3{font-size:17px;margin-top:8px;color:var(--gold)}#jBody p{margin:0}
+.jrow{display:grid;gap:4px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--line)}.jrow small{color:var(--dim)}.jrow em{color:var(--gold);font-style:normal;font-weight:800;font-size:14px}.jrow.ok{border-color:rgba(88,195,116,.5)}.jrow.ok b{color:var(--green2)}
+.jbar{height:8px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden}.jbar i{display:block;height:100%;border-radius:8px}
+.jbig{font-family:Bitter,serif;font-size:34px;font-weight:800;display:grid}.jbig span{font-family:Figtree,sans-serif;font-size:15px;color:var(--dim);font-weight:600}
+.jgrid{display:grid;grid-template-columns:1fr auto;gap:6px 16px;font-size:15px}.jgrid span{color:var(--dim)}.jx{color:var(--dim);font-weight:600;font-size:13px}.jnote{color:var(--dim);font-size:13px}
+</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module" src="js/main.js"></script>
 </body>

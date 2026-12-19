@@ -5,6 +5,7 @@ import {initFx,updFx,audioInit,ambience,setMuted,muted,SND} from './fx.js';
 import {newPlayer,initPlayer,updatePlayer,updateCamera,camInput,camZoom} from './ranger.js';
 import {initGame,beginPlay,tickGame,hud,save,hasSave,useAction,stepPlayer} from './game.js';
 import {openBuild,closeBuild,buildClick} from './survival.js';
+import {openJournal,closeJournal,journalTab} from './progress.js';
 const $=id=>document.getElementById(id);
 if(MOBILE)document.body.classList.add('touch');
 
@@ -28,8 +29,9 @@ addEventListener('resize',()=>{S.camera.aspect=innerWidth/innerHeight;S.camera.u
 /* ---------- commandes ---------- */
 const inp={mx:0,mz:0,sprint:false,walk:false,spray:false,act:new Set()};S.input=inp;const keys=new Set();let sprintT=false,mouseSpray=false,padSpray=false;
 addEventListener('keydown',e=>{if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();if(e.repeat)return;keys.add(e.code);
-  if(S.state==='play'){if(e.code==='Space')inp.act.add('jump');if(e.code==='KeyE')useAction();if(e.code==='KeyB')openBuild();if(e.code==='Escape'||e.code==='KeyP')pause(true)}
+  if(S.state==='play'){if(e.code==='Space')inp.act.add('jump');if(e.code==='KeyE')useAction();if(e.code==='KeyB')openBuild();if(e.code==='KeyJ')openJournal();if(e.code==='Escape'||e.code==='KeyP')pause(true)}
   else if(S.state==='build'&&(e.code==='Escape'||e.code==='KeyB'))closeBuild()
+  else if(S.state==='journal'&&(e.code==='Escape'||e.code==='KeyJ'))closeJournal()
   else if(S.state==='pause'&&(e.code==='Escape'||e.code==='KeyP'))pause(false)});
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{keys.clear();mouseSpray=padSpray=false});
 function readKeys(){let x=0,z=0;if(keys.has('KeyW')||keys.has('KeyZ')||keys.has('ArrowUp'))z+=1;if(keys.has('KeyS')||keys.has('ArrowDown'))z-=1;if(keys.has('KeyA')||keys.has('KeyQ')||keys.has('ArrowLeft'))x-=1;if(keys.has('KeyD')||keys.has('ArrowRight'))x+=1;
@@ -54,7 +56,8 @@ on('toast',({t,c})=>{const box=$('toast'),d=document.createElement('div');d.text
 
 /* ---------- menus ---------- */
 function pause(on){if(on&&S.state==='play'){S.state='pause';$('pause').classList.remove('hide');renderQ();mouseSpray=padSpray=false;save()}else if(!on&&S.state==='pause'){S.state='play';$('pause').classList.add('hide')}}
-$('resume').onclick=()=>pause(false);$('bPause').onclick=()=>pause(true);$('bMute').onclick=()=>{setMuted(!muted);$('bMute').style.opacity=muted?.4:1};
+$('resume').onclick=()=>pause(false);$('bJournal').onclick=()=>openJournal();
+$('journal').addEventListener('click',e=>{const t=e.target.closest('#jTabs button');if(t)journalTab(t.dataset.t);if(e.target.closest('[data-j=close]')||e.target.id==='journal')closeJournal()});$('bPause').onclick=()=>pause(true);$('bMute').onclick=()=>{setMuted(!muted);$('bMute').style.opacity=muted?.4:1};
 function renderQ(){document.querySelectorAll('.qbtn').forEach(b=>b.classList.toggle('on',b.dataset.q===S.qName))}
 document.querySelectorAll('.qbtn').forEach(b=>b.onclick=()=>{if(b.dataset.q===S.qName)return;saveQuality(b.dataset.q);if(S.P&&S.state!=='title')save();location.reload()});
 addEventListener('pagehide',()=>{if(S.state==='play'||S.state==='pause')save()});
@@ -64,7 +67,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){pause(true
 let last=performance.now(),saveT=30;
 function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/1000);last=now;S.time+=dt;
   if(S.state==='play'){readKeys();const spd=stepPlayer(dt,inp);inp.act.clear();updateEnv(dt,S.P.pos);updFx(dt);tickGame(dt);hud(dt);ambience(ENV.rain,ENV.storm);updateCamera(dt,spd);if((saveT-=dt)<=0){saveT=30;save()}}
-  else if(S.state==='title'||S.state==='pause'||S.state==='build'){updateEnv(S.state==='title'?dt:0,S.P.pos);if(S.state==='title'){const t=SITES.towers[0];S.camera.position.set(S.P.pos.x+Math.sin(S.time*.05)*16,S.P.pos.y+6,S.P.pos.z+Math.cos(S.time*.05)*16);S.camera.lookAt(S.P.pos.x,S.P.pos.y+2,S.P.pos.z)}}
+  else if(S.state==='title'||S.state==='pause'||S.state==='build'||S.state==='journal'){updateEnv(S.state==='title'?dt:0,S.P.pos);if(S.state==='title'){const t=SITES.towers[0];S.camera.position.set(S.P.pos.x+Math.sin(S.time*.05)*16,S.P.pos.y+6,S.P.pos.z+Math.cos(S.time*.05)*16);S.camera.lookAt(S.P.pos.x,S.P.pos.y+2,S.P.pos.z)}}
   renderer.render(S.scene,S.camera)}
 async function boot(){const status=t=>$('play').textContent=t;status('Création de la vallée…');await new Promise(r=>setTimeout(r,30));
   buildWorld();initFx();S.P=newPlayer();initPlayer();initGame();S.state='title';requestAnimationFrame(frame);

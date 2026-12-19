@@ -47,7 +47,7 @@ const fmt=s=>{const m=Math.floor(s/60),r=s-m*60;return `${m}:${r<10?'0':''}${r.t
 /* ---------- conduite ---------- */
 export function updateQuad(dt,inp,addRep){const P=S.P;let thr=clamp(inp.mz,-1,1),st=clamp(inp.mx,-1,1);if(race&&race.cd>0)thr=0;
   const zn=zoneAt(QD.pos.x,QD.pos.z),pond=SITES.pond,inW=Math.hypot(QD.pos.x-pond.x,QD.pos.z-pond.z)<pond.r,snow=zn==='montagnes'&&QD.pos.y>38;
-  const top=(inp.sprint?22:17)*(inW?.4:1)*(snow?.85:1),grip=snow?2.2:inW?1.5:4;
+  const top=(inp.sprint?22:17)*(S.quadBoost||1)*(inW?.4:1)*(snow?.85:1),grip=snow?2.2:inW?1.5:4;
   if(thr>0)QD.speed+=thr*(QD.speed<0?14:9)*dt;else if(thr<0)QD.speed+=thr*(QD.speed>0?16:6)*dt;else QD.speed=damp(QD.speed,0,1.2,dt);
   // pente : ralentit en montée, accélère en descente
   const fx=Math.sin(QD.yaw),fz=Math.cos(QD.yaw),hF=H(QD.pos.x+fx*1.1,QD.pos.z+fz*1.1),hB=H(QD.pos.x-fx*1.1,QD.pos.z-fz*1.1),slope=(hF-hB)/2.2;QD.speed-=slope*9*dt;

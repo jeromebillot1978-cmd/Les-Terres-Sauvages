@@ -1,6 +1,7 @@
 // Animaux en liberté (paisibles) : faune sauvage, bêtes des fermes, oiseaux en vol, carnet d'observation.
 import {THREE,S,toast,clamp,damp,angDiff,V,RR,mulberry32} from './core.js';
-import {H,SITES,WR,zoneAt,pushOut,pathDist} from './world.js';
+import {H,SITES,WR,zoneAt,pushOut,pathDist,ENV} from './world.js';
+import {stat} from './progress.js';
 import {animalSnd} from './fx.js';
 import {buildQuad,buildBird} from './models.js';
 
@@ -32,6 +33,7 @@ export function wildTick(dt){const P=S.P,ps=P.pos,loud=P.quad?Math.abs(S.QD?.spe
     const s=a.s,fear=s.fear*(loud?1.8:1)*(P.quad?1.4:1);
     // carnet d'observation
     if(d<14&&!WL.seen.includes(a.k)){WL.seen.push(a.k);toast(`Nouvelle espèce observée : ${s.name} (${WL.seen.length}/${Object.keys(SPEC).length})`,'gold');S.onSpecies&&S.onSpecies(a.k)}
+    if(d<14&&a.apDay!==ENV.nights){a.apDay=ENV.nights;stat('approach')}
     if(d<fear&&a.state!=='flee'){a.state='flee';a.t=RR(2.5,4.5);if(s.snd&&d<30)animalSnd(s.snd,a.pos)}
     a.t-=dt;let tgtSpd=0;
     if(a.state==='flee'){const ang=Math.atan2(dx,dz);a.yaw+=angDiff(a.yaw,ang)*Math.min(1,dt*6);tgtSpd=s.run;if(a.t<=0&&d>fear*1.2){a.state='graze';a.t=RR(2,6)}}
@@ -47,6 +49,7 @@ export function wildTick(dt){const P=S.P,ps=P.pos,loud=P.quad?Math.abs(S.QD?.spe
   for(const f of FLOCKS){f.a+=f.sp*dt;const cx=f.x+Math.cos(f.a)*f.r,cz=f.z+Math.sin(f.a)*f.r,yaw=f.a+(f.sp>0?0:Math.PI);
     for(const b of f.birds){const u=b.userData,fl=Math.sin(S.time*9+u.ph)*.6;b.position.set(cx+u.o.x,f.h+u.o.y+Math.sin(S.time*.7+u.ph),cz+u.o.z);b.rotation.y=-yaw;u.L.rotation.z=fl;u.R.rotation.z=-fl}}}
 export function wildMap(g,edge){const P=S.P;for(const a of ANIMALS){if(Math.abs(a.pos.x-P.pos.x)+Math.abs(a.pos.z-P.pos.z)>120)continue;const[x,y]=edge(a.pos.x,a.pos.z);g.fillStyle=a.s.farm?'rgba(240,230,210,.8)':'rgba(200,150,90,.9)';g.beginPath();g.arc(x,y,2.4,0,7);g.fill()}}
+export const wildList=()=>Object.entries(SPEC).map(([k,s])=>({name:s.name,seen:WL.seen.includes(k)}));
 export const speciesTotal=()=>Object.keys(SPEC).length;
 export function wildSave(){return WL.seen.slice()}
 export function wildLoad(d){WL.seen=Array.isArray(d)?d:[]}
