@@ -5,7 +5,8 @@ Jeu 3D de garde forestier dans le navigateur (Three.js, sans installation).
 - Éteindre les feux de forêt qui se propagent (orages et foudre compris)
 - Guetter la fumée du haut des tours de guet
 - Remplir sa citerne aux réservoirs ou à la mare
-- Ramasser les déchets de la vallée
+- Ramasser les 130 déchets de la vallée (dont 6 décharges sauvages)
+- Observer les animaux en liberté : cerfs, lapins, renards, sangliers, ours, bêtes des fermes, oiseaux (carnet de faune)
 - Retrouver 12 trésors cachés avec le détecteur
 
 - Survie : faim, chaleur, bois, pierres, baies, feux de camp et cabane à construire en 3 étapes
