@@ -3,7 +3,7 @@ import {THREE,S,MOBILE,loadQuality,saveQuality,QUALITY,toast,on,emit} from './co
 import {buildWorld,updateEnv,ENV,SITES} from './world.js';
 import {initFx,updFx,audioInit,ambience,setMuted,muted,SND} from './fx.js';
 import {newPlayer,initPlayer,updatePlayer,updateCamera,camInput,camZoom} from './ranger.js';
-import {initGame,beginPlay,tickGame,hud,save,hasSave,useAction} from './game.js';
+import {initGame,beginPlay,tickGame,hud,save,hasSave,useAction,stepPlayer} from './game.js';
 import {openBuild,closeBuild,buildClick} from './survival.js';
 const $=id=>document.getElementById(id);
 if(MOBILE)document.body.classList.add('touch');
@@ -63,7 +63,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){pause(true
 /* ---------- boucle ---------- */
 let last=performance.now(),saveT=30;
 function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/1000);last=now;S.time+=dt;
-  if(S.state==='play'){readKeys();const spd=updatePlayer(dt,inp);inp.act.clear();updateEnv(dt,S.P.pos);updFx(dt);tickGame(dt);hud(dt);ambience(ENV.rain,ENV.storm);updateCamera(dt,spd);if((saveT-=dt)<=0){saveT=30;save()}}
+  if(S.state==='play'){readKeys();const spd=stepPlayer(dt,inp);inp.act.clear();updateEnv(dt,S.P.pos);updFx(dt);tickGame(dt);hud(dt);ambience(ENV.rain,ENV.storm);updateCamera(dt,spd);if((saveT-=dt)<=0){saveT=30;save()}}
   else if(S.state==='title'||S.state==='pause'||S.state==='build'){updateEnv(S.state==='title'?dt:0,S.P.pos);if(S.state==='title'){const t=SITES.towers[0];S.camera.position.set(S.P.pos.x+Math.sin(S.time*.05)*16,S.P.pos.y+6,S.P.pos.z+Math.cos(S.time*.05)*16);S.camera.lookAt(S.P.pos.x,S.P.pos.y+2,S.P.pos.z)}}
   renderer.render(S.scene,S.camera)}
 async function boot(){const status=t=>$('play').textContent=t;status('Création de la vallée…');await new Promise(r=>setTimeout(r,30));

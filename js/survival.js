@@ -67,6 +67,7 @@ export function buildClick(k){const P=S.P,fx=P.pos.x+Math.sin(P.yaw)*2.5,fz=P.po
     if(slope>1.2||Math.hypot(cx-SITES.pond.x,cz-SITES.pond.z)<SITES.pond.r+4){toast('Le terrain est trop en pente ici. Cherche un endroit plat.','warn');return}
     pay(COST.cabane[0]);SV.cabin={x:cx,z:cz,rot:P.yaw+Math.PI,stage:1};drawCabin();SND.dig();toast('Fondations posées ! Récolte du bois pour monter les murs.','gold');S.onBuild&&S.onBuild('cabane');closeBuild()}
   else if(k==='eat'&&SV.inv.baie>0){SV.inv.baie--;SV.food=Math.min(100,SV.food+22);SND.pick();renderBuild()}
+  else if(k==='quad'){S.bringQuad&&S.bringQuad();closeBuild()}
   else if(k==='close')closeBuild()}
 
 /* ---------- interactions et tick ---------- */

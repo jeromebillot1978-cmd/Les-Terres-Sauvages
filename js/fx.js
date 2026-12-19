@@ -33,7 +33,7 @@ export function splat(x,z,size=1){const d=DEC[di++%DEC.length];d.m.visible=true;
 export function updFx(dt){for(const p of PARTS){if(p.life<=0)continue;p.life-=dt;if(p.life<=0){p.s.visible=false;continue}p.v.y-=p.g*dt;p.v.multiplyScalar(1-1.6*dt);p.s.position.addScaledVector(p.v,dt);const k=p.life/p.max;p.s.material.opacity=k;p.s.scale.setScalar(p.sz*(1.3-k*.3))}
   for(const t of TRK){if(t.life<=0)continue;t.life-=dt;t.m.material.opacity=t.op*clamp(t.life/(t.max*.4),0,1);if(t.life<=0)t.m.visible=false}
   // empreintes du loup, de la meute et des bêtes proches ; ondes dans la mare
-  if(S.P){trackStep(S.P,S.P.pos,S.P.yaw||0,1,dt);const near=e=>e&&e.pos&&Math.abs(e.pos.x-S.P.pos.x)+Math.abs(e.pos.z-S.P.pos.z)<40;
+  if(S.P){if(!S.P.quad)trackStep(S.P,S.P.pos,S.P.yaw||0,1,dt);const near=e=>e&&e.pos&&Math.abs(e.pos.x-S.P.pos.x)+Math.abs(e.pos.z-S.P.pos.z)<40;
     for(const a of S.animals)if(a.state!=='gone'&&a.state!=='hidden'&&near(a))trackStep(a,a.pos,a.yaw||0,a.s&&a.s.vis==='bird'?.45:.9,dt);
     for(const d of S.dogs)if(near(d))trackStep(d,d.pos,d.yaw||0,.85,dt);for(const w of S.pack||[])if(near(w))trackStep(w,w.pos,w.yaw||0,.95,dt)}
   for(const d of DEC){if(d.life<=0)continue;d.life-=dt;d.m.material.opacity=clamp(d.life/6,0,.85);if(d.life<=0)d.m.visible=false}
@@ -78,5 +78,6 @@ export const SND={
   pick(){osc('triangle',660,990,.12,.12);osc('sine',1320,1320,.15,.06,.08)},
   dig(){noise(.25,.25,500,'lowpass')},
   step(){noise(.05,.05,700,'lowpass')},
+  engine(v){osc('sawtooth',38+v*4.5,34+v*4.2,.11,.035,0,500+v*30)},
 };
 export function animalSnd(k,p){(SND[k]||SND.bleat)(p)}

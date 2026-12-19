@@ -36,7 +36,8 @@ export function buildRanger(){
 }
 export function animRanger(R,dt,spd,o={}){R.t+=dt;const run=spd>4.2,A=clamp(spd/3.4,0,1)*(run?.95:.6);R.ph+=dt*(run?spd*1.5:spd*2.1);const s=Math.sin(R.ph),c=Math.cos(R.ph);
   const L=R.legs,Ar=R.arms;let hipY=.96,lean=run?.18:spd>.3?.05:0;
-  if(o.air){L[0].a.rotation.x=damp(L[0].a.rotation.x,-.6,10,dt);L[1].a.rotation.x=damp(L[1].a.rotation.x,.25,10,dt);L[0].b.rotation.x=damp(L[0].b.rotation.x,.9,10,dt);L[1].b.rotation.x=damp(L[1].b.rotation.x,.5,10,dt)}
+  if(o.sit){hipY=.62;for(const l of L){l.a.rotation.x=damp(l.a.rotation.x,-1.35,10,dt);l.b.rotation.x=damp(l.b.rotation.x,1.25,10,dt)}lean=.25}
+  else if(o.air){L[0].a.rotation.x=damp(L[0].a.rotation.x,-.6,10,dt);L[1].a.rotation.x=damp(L[1].a.rotation.x,.25,10,dt);L[0].b.rotation.x=damp(L[0].b.rotation.x,.9,10,dt);L[1].b.rotation.x=damp(L[1].b.rotation.x,.5,10,dt)}
   else if(o.crouch){hipY=.62;for(const l of L){l.a.rotation.x=damp(l.a.rotation.x,-1.1,10,dt);l.b.rotation.x=damp(l.b.rotation.x,1.9,10,dt)}lean=.45}
   else for(let i=0;i<2;i++){const ss=i?-s:s,cc=i?-c:c;L[i].a.rotation.x=damp(L[i].a.rotation.x,-ss*A,18,dt);L[i].b.rotation.x=damp(L[i].b.rotation.x,Math.max(0,cc)*A*1.4+(spd<.2?.04:0),18,dt)}
   hipY-=!o.air&&!o.crouch?Math.abs(c)*.04*A:0;R.hips.position.y=damp(R.hips.position.y,hipY,14,dt);
@@ -47,6 +48,7 @@ export function animRanger(R,dt,spd,o={}){R.t+=dt;const run=spd>4.2,A=clamp(spd/
   if(o.spray){Ar[1].a.rotation.x=damp(Ar[1].a.rotation.x,-1.35,14,dt);Ar[1].b.rotation.x=damp(Ar[1].b.rotation.x,-.1,14,dt);Ar[0].a.rotation.x=damp(Ar[0].a.rotation.x,-1.1,14,dt);Ar[0].a.rotation.z=damp(Ar[0].a.rotation.z,-.45,10,dt);Ar[0].b.rotation.x=damp(Ar[0].b.rotation.x,-.6,10,dt);
     R.nozzle.rotation.x=damp(R.nozzle.rotation.x,1.45,14,dt);R.nozzle.rotation.y=Math.sin(R.t*5)*.12}
   else if(o.dig){const k=Math.sin(R.t*9);for(const a of Ar){a.a.rotation.x=damp(a.a.rotation.x,-1.2+k*.5,16,dt);a.b.rotation.x=damp(a.b.rotation.x,-.4,12,dt);a.a.rotation.z=0}R.nozzle.rotation.x=damp(R.nozzle.rotation.x,0,8,dt)}
+  else if(o.sit){for(const a of Ar){a.a.rotation.x=damp(a.a.rotation.x,-1.05,10,dt);a.b.rotation.x=damp(a.b.rotation.x,-.35,10,dt);a.a.rotation.z=damp(a.a.rotation.z,(a===Ar[0]?1:-1)*-.25+(o.steer||0)*.2,8,dt)}R.nozzle.rotation.x=0}
   else if(o.climb){const k=Math.sin(R.t*7);Ar[0].a.rotation.x=-2.4+k*.4;Ar[1].a.rotation.x=-2.4-k*.4;L[0].a.rotation.x=-.8+k*.5;L[1].a.rotation.x=-.8-k*.5}
   else{for(let i=0;i<2;i++){const ss=i?s:-s;Ar[i].a.rotation.x=damp(Ar[i].a.rotation.x,ss*A*.9+(o.air?-.9:0),14,dt);Ar[i].a.rotation.z=damp(Ar[i].a.rotation.z,(i?-1:1)*(.08+(o.air?.4:0)),10,dt);Ar[i].b.rotation.x=damp(Ar[i].b.rotation.x,-.25-A*.6,12,dt)}R.nozzle.rotation.x=damp(R.nozzle.rotation.x,0,8,dt);R.nozzle.rotation.y=0}
 }
@@ -55,6 +57,7 @@ export function animRanger(R,dt,spd,o={}){R.t+=dt;const run=spd>4.2,A=clamp(spd/
 export function newPlayer(){const st=SITES.station;return{pos:V(st.x+4,H(st.x+4,st.z+6),st.z+6),vel:V(),vy:0,air:false,yaw:Math.PI,hp:100,st:100,water:100,alive:true,mode:'normal',spray:false,dig:0,tower:null,stepT:0,zone:'foret',fallY:0}}
 let R=null;
 export function initPlayer(){R=buildRanger();S.scene.add(R.root);S.P.vis=R}
+export function placeRider(pos,yaw,pitch,roll,dt,steer){R.root.position.copy(pos);R.root.rotation.set(0,yaw,0);R.root.rotateX(-pitch);R.root.rotateZ(roll);animRanger(R,dt,0,{sit:true,steer})}
 export function nozzleWorld(){const v=V();R.tip.getWorldPosition(v);return v}
 export function updatePlayer(dt,inp){const P=S.P;let spd=0;
   if(P.tower){const t=P.tower;P.pos.set(t.x,t.top,t.z);P.vel.set(0,0,0);P.spray=false;
@@ -88,10 +91,10 @@ export function updateCamera(dt,spd){const P=S.P,tw=P.tower;R.root.visible=!tw;
   if(tw){const hx=P.pos.x,hy=P.pos.y+1.65,hz=P.pos.z,p=clamp(camPitch-.12,-.5,.6);S.camera.position.set(hx,hy,hz);S.camera.lookAt(hx-Math.sin(camYaw)*Math.cos(p)*10,hy-Math.sin(p)*10,hz-Math.cos(camYaw)*Math.cos(p)*10);
     fov=damp(fov,62,4,dt);S.camera.fov=fov;S.camera.updateProjectionMatrix();FADE_TGT.value.set(hx,hy,hz);FADE_R.value=.1;camT.copy(P.pos);return}if(camT.distanceTo(P.pos)>25)camT.copy(P.pos);
   camT.x=damp(camT.x,P.pos.x,12,dt);camT.z=damp(camT.z,P.pos.z,12,dt);camT.y=damp(camT.y,P.pos.y+1.55,8,dt);
-  if(!tw&&spd>2&&S.time-lastDrag>1.5&&!P.air&&!P.spray)camYaw+=angDiff(camYaw,P.yaw+Math.PI)*Math.min(1,dt*1.2);
-  let dist=tw?Math.max(camDist,9):camDist,pitch=tw?Math.max(camPitch,.45):camPitch;
+  if(!tw&&spd>2&&S.time-lastDrag>(P.quad?.6:1.5)&&!P.air&&!P.spray)camYaw+=angDiff(camYaw,P.yaw+Math.PI)*Math.min(1,dt*(P.quad?3.2:1.2));
+  let dist=tw?Math.max(camDist,9):P.quad?Math.max(camDist,7.5):camDist,pitch=tw?Math.max(camPitch,.45):camPitch;
   for(let t=.12;t<=1.001;t+=.08){const px=camT.x+Math.sin(camYaw)*Math.cos(pitch)*dist*t,pz=camT.z+Math.cos(camYaw)*Math.cos(pitch)*dist*t,py=camT.y+Math.sin(pitch)*dist*t;if(H(px,pz)+.5>py){dist*=Math.max(.3,t-.1);break}}
   const cx=camT.x+Math.sin(camYaw)*Math.cos(pitch)*dist,cz=camT.z+Math.cos(camYaw)*Math.cos(pitch)*dist,cy=Math.max(camT.y+Math.sin(pitch)*dist,H(cx,cz)+.5);
-  const tf=(tw?50:58)+clamp((spd-4)/3,0,1)*7;fov=damp(fov,tf,4,dt);if(Math.abs(S.camera.fov-fov)>.05){S.camera.fov=fov;S.camera.updateProjectionMatrix()}
+  const tf=(tw?50:58)+(P.quad?clamp((spd-8)/12,0,1)*12:clamp((spd-4)/3,0,1)*7);fov=damp(fov,tf,4,dt);if(Math.abs(S.camera.fov-fov)>.05){S.camera.fov=fov;S.camera.updateProjectionMatrix()}
   const look=V(camT.x,camT.y+.15,camT.z);S.camera.position.set(cx,cy,cz).add(shakeOffset());S.camera.lookAt(look);FADE_TGT.value.copy(look);FADE_R.value=tw?1.5:2.4}
 export function camForward(){return V(-Math.sin(camYaw),0,-Math.cos(camYaw))}

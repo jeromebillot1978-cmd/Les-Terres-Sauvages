@@ -45,6 +45,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #top{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);padding:7px 14px;display:flex;gap:14px;align-items:center;font-size:13px;white-space:nowrap}
 #top b{color:var(--ink)}#top b.mid{color:var(--gold)}#top b.bad{color:var(--fire)}
 #det{position:absolute;left:50%;top:58px;transform:translateX(-50%);padding:6px 14px;font-weight:800;font-size:14px;color:var(--dim)}#det.warm{color:var(--gold)}#det.hot{color:var(--fire);border-color:var(--fire)}
+#race{position:absolute;left:50%;top:96px;transform:translateX(-50%);padding:8px 16px;display:grid;justify-items:center;gap:0}#race b{color:var(--green2);font-size:13px}#rT{font-family:Bitter,serif;font-size:30px;font-weight:800;line-height:1.1}#race small{color:var(--dim);font-size:12px}
+#spd{position:absolute;left:50%;bottom:60px;transform:translateX(-50%);padding:6px 16px;font-family:Bitter,serif;font-weight:800;font-size:22px}
 #map{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:160px;height:160px;border-radius:50%;border:2px solid var(--line)}
 #zinfo{position:absolute;right:max(12px,env(safe-area-inset-right));top:180px;width:160px;text-align:center;font-size:12px;color:var(--dim)}#zN{display:block;color:var(--ink);font-weight:800;font-size:13px}
 #sys{position:absolute;right:max(12px,env(safe-area-inset-right));top:232px;display:flex;gap:6px;pointer-events:auto}#sys button{width:44px;height:44px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-weight:800}
@@ -55,7 +57,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #flash{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(220,90,20,.55));opacity:0;transition:opacity .25s}
 #keys{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font-size:12px;color:var(--dim);background:var(--panel);padding:6px 12px;border-radius:10px;white-space:nowrap}
 body.touch #keys{display:none}
-@media(max-width:700px){#map{width:110px;height:110px}#zinfo{top:126px;width:110px;font-size:10px}#sys{top:168px}#mission{top:214px;width:min(190px,50vw);padding:8px 10px}#mD{display:none}#top{top:auto;bottom:calc(220px + env(safe-area-inset-bottom));gap:10px;font-size:12px}#det{top:auto;bottom:calc(258px + env(safe-area-inset-bottom))}#toast{top:auto;bottom:calc(296px + env(safe-area-inset-bottom))}#prompt{bottom:calc(150px + env(safe-area-inset-bottom));left:30%}#stats{width:min(190px,48vw)}}
+@media(max-width:700px){#map{width:110px;height:110px}#zinfo{top:126px;width:110px;font-size:10px}#sys{top:168px}#mission{top:214px;width:min(190px,50vw);padding:8px 10px}#mD{display:none}#top{top:auto;bottom:calc(220px + env(safe-area-inset-bottom));gap:10px;font-size:12px}#det{top:auto;bottom:calc(258px + env(safe-area-inset-bottom))}#race{top:auto;bottom:calc(330px + env(safe-area-inset-bottom))}#spd{bottom:calc(180px + env(safe-area-inset-bottom))}#toast{top:auto;bottom:calc(296px + env(safe-area-inset-bottom))}#prompt{bottom:calc(150px + env(safe-area-inset-bottom));left:30%}#stats{width:min(190px,48vw)}}
 
 #touch{position:fixed;inset:0;z-index:12;pointer-events:none}
 #joy{position:absolute;width:124px;height:124px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);transform:translate(-50%,-50%)}
@@ -97,6 +99,8 @@ body.touch #keys{display:none}
   <div id="mission" class="pane"><small>MISSION</small><div id="mT"></div><div id="mD"></div><div id="mP"></div></div>
   <div id="top" class="pane"><span>Forêt <b id="forest">100%</b></span><span>Feux <b id="fires">0</b></span><span>Trésors <b id="tres">0/12</b></span><span>Déchets <b id="lit">0/40</b></span></div>
   <div id="det" class="pane hide"></div>
+  <div id="race" class="pane hide"><b id="rN"></b><span id="rT">0:00.0</span><small id="rC"></small><small id="rB"></small></div>
+  <div id="spd" class="pane hide">0 km/h</div>
   <canvas id="map" width="320" height="320"></canvas>
   <div id="zinfo"><span id="zN"></span><span id="envL"></span></div>
   <div id="sys"><button id="bPause" aria-label="Pause">II</button><button id="bMute" aria-label="Son">♪</button></div>
@@ -114,7 +118,7 @@ body.touch #keys{display:none}
 </div>
 
 <div id="pause" class="modal hide"><div class="card"><h2>Pause</h2>
-  <div class="help"><b>Déplacements</b><span>ZQSD ou flèches, Maj pour courir, Espace pour sauter</span><b>Arroser</b><span>Maintenir le clic gauche ou F (consomme l’eau de la citerne)</span><b>Action (E)</b><span>Monter aux tours, remplir la citerne, creuser, se reposer au poste, construire la cabane, dormir</span><b>Construire (B)</b><span>Feu de camp, cabane, manger des baies</span><b>Fermes</b><span>Rénove les 5 fermes abandonnées (maisons orange sur la carte) : chaque chantier se fait avec E et demande des matériaux</span><b>Survie</b><span>La faim baisse avec le temps ; le froid vient la nuit, sous la pluie, en montagne et dans l’eau</span><b>Déchets</b><span>Passe dessus pour les ramasser</span><b>Trésors</b><span>Suis le cercle doré, écoute le détecteur, creuse quand il est « brûlant »</span></div>
+  <div class="help"><b>Déplacements</b><span>ZQSD ou flèches, Maj pour courir, Espace pour sauter</span><b>Arroser</b><span>Maintenir le clic gauche ou F (consomme l’eau de la citerne)</span><b>Action (E)</b><span>Monter aux tours, remplir la citerne, creuser, se reposer au poste, construire la cabane, dormir</span><b>Construire (B)</b><span>Feu de camp, cabane, manger des baies</span><b>Fermes</b><span>Rénove les 5 fermes abandonnées (maisons orange sur la carte) : chaque chantier se fait avec E et demande des matériaux</span><b>Quad</b><span>Monte avec E. Avance/recule et tourne avec ZQSD ou le joystick, Maj pour le turbo. Passe dans l’arche verte d’un circuit pour lancer une course</span><b>Survie</b><span>La faim baisse avec le temps ; le froid vient la nuit, sous la pluie, en montagne et dans l’eau</span><b>Déchets</b><span>Passe dessus pour les ramasser</span><b>Trésors</b><span>Suis le cercle doré, écoute le détecteur, creuse quand il est « brûlant »</span></div>
   <div class="q">Qualité graphique (recharge le jeu) : <button class="qbtn" data-q="high">Élevé</button><button class="qbtn" data-q="medium">Moyen</button><button class="qbtn" data-q="mobile">Mobile</button></div>
   <div class="cta"><button class="big" id="resume">Reprendre</button></div>
 </div></div>
@@ -122,6 +126,7 @@ body.touch #keys{display:none}
 <div id="build" class="modal hide"><div class="card"><h2>Construire</h2><p id="bInv"></p>
   <div class="opt"><div><h3>Feu de camp</h3><small id="bFeuC"></small><small>Réchauffe et éclaire. Ajoute du bois avec E pour le faire durer.</small></div><button data-b="feu" id="bFeu">Allumer</button></div>
   <div class="opt"><div><h3>Cabane</h3><small id="bCabC"></small><small>3 étapes : fondations, murs, toit. Abri chaud, lit et sauvegarde.</small></div><button data-b="cabane" id="bCab">Poser</button></div>
+  <div class="opt"><div><h3>Faire venir le quad</h3><small>Le quad vient se garer à côté de toi.</small></div><button data-b="quad">Appeler</button></div>
   <div class="opt"><div><h3>Manger des baies</h3><small>+22 de faim par baie.</small></div><button data-b="eat" id="bEat">Manger</button></div>
   <div class="cta"><button class="big" data-b="close">Fermer</button></div>
 </div></div>
