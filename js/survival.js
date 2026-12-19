@@ -5,7 +5,7 @@ import {SND,burst} from './fx.js';
 import {stat} from './progress.js';
 
 const $=id=>document.getElementById(id);
-export const SV={food:100,heat:100,inv:{bois:0,pierre:0,baie:0},cabin:null,camps:[]};
+export const SV={food:100,heat:100,inv:{bois:0,pierre:0,baie:0,trousse:1},cabin:null,camps:[]};
 export const COST={feu:{bois:4,pierre:3},cabane:[{bois:8,pierre:6,label:'Fondations'},{bois:14,pierre:0,label:'Murs'},{bois:10,pierre:4,label:'Toit'}]};
 const NAMES={bois:'bois',pierre:'pierres',baie:'baies'};
 const ctex=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t};
@@ -40,6 +40,7 @@ function updCamps(dt){let near=null,nd=1e9;const P=S.P;
   if(near&&nd<40){warmLight.position.set(near.x,near.g.position.y+1,near.z);warmLight.intensity=(4+nightAmt()*14)*(.85+Math.sin(S.time*15)*.15)}else warmLight.intensity=0;return nd}
 
 /* ---------- cabane ---------- */
+S.redrawCabin=()=>drawCabin();
 function drawCabin(){const c=SV.cabin;if(c.g)S.scene.remove(c.g);const y=H(c.x,c.z),g=new THREE.Group();g.position.set(c.x,y,c.z);g.rotation.y=c.rot;S.scene.add(g);c.g=g;
   const W=new THREE.MeshStandardMaterial({map:T('bois_grange',1),color:0xa08a6a,roughness:.95}),log=new THREE.MeshStandardMaterial({color:0x6a4a2e,roughness:.9});
   if(c.stage===0){for(const[sx,sz]of[[-1,-1],[1,-1],[-1,1],[1,1]])mesh(new THREE.BoxGeometry(.3,.3,.3),log,sx*1.8,.15,sz*1.4,g);const ln=mesh(new THREE.BoxGeometry(3.8,.06,3),new THREE.MeshBasicMaterial({color:0xf2c230,transparent:true,opacity:.35}),0,.05,0,g);ln.castShadow=false;return}
@@ -68,6 +69,7 @@ export function buildClick(k){const P=S.P,fx=P.pos.x+Math.sin(P.yaw)*2.5,fz=P.po
     if(slope>1.2||Math.hypot(cx-SITES.pond.x,cz-SITES.pond.z)<SITES.pond.r+4){toast('Le terrain est trop en pente ici. Cherche un endroit plat.','warn');return}
     pay(COST.cabane[0]);SV.cabin={x:cx,z:cz,rot:P.yaw+Math.PI,stage:1};drawCabin();SND.dig();toast('Fondations posées ! Récolte du bois pour monter les murs.','gold');S.onBuild&&S.onBuild('cabane');closeBuild()}
   else if(k==='eat'&&SV.inv.baie>0){SV.inv.baie--;SV.food=Math.min(100,SV.food+22);SND.pick();renderBuild()}
+  else if(k==='break'){closeBuild();S.digBreak&&S.digBreak()}
   else if(k==='quad'){S.bringQuad&&S.bringQuad();closeBuild()}
   else if(k==='close')closeBuild()}
 

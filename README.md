@@ -17,6 +17,8 @@ Jeu 3D de garde forestier dans le navigateur (Three.js, sans installation).
 
 - Carrière : 6 grades avec avantages réels, réputation de la vallée de 0 à 100 % en 5 paliers, missions du jour, journal (J)
 
+- Monde vivant : animaux avec besoins, territoires, petits, sommeil et réactions au bruit et aux feux ; sauvetages (blessés, malades, piégés, égarés) ; personnages (vétérinaire, mécanicien, marchande, garde, fermiers, randonneurs) ; événements aléatoires ; incendies avec vent, sécheresse, 3 niveaux, pare-feu, zones brûlées et bâtiments menacés
+
 À venir : intégration Playgama.
 
 Lancer : servir le dossier avec n'importe quel serveur web statique et ouvrir `index.html`.

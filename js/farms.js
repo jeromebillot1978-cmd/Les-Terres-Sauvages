@@ -47,7 +47,7 @@ export function farmInit(){const rr=mulberry32(808);S.FARMS=FARMS;
     for(const k of kinds){const r0=f.id==='ferme'?30:f.id==='elevage'?20:9,[x,z]=freeSpot(f.site.x,f.site.z,rr,r0,r0+12);const t={id:f.id+':'+k,k,x,z,rot:rr()*6.28,farm:f};LIST.push(t);f.tasks.push(t);drawTask(t);addCol(x,z,k==='debris'?.9:.6)}}}
 export const farmDone=f=>f.tasks.every(t=>FS.done.includes(t.id));
 export const farmsRestored=()=>FARMS.filter(farmDone).length;
-function refreshWaters(){FARM_WATERS.length=0;for(const t of LIST)if(t.k==='trough'&&FS.done.includes(t.id))FARM_WATERS.push({x:t.x,z:t.z,r:2.6})}
+function refreshWaters(){S.farmWaters=FARM_WATERS;FARM_WATERS.length=0;for(const t of LIST)if(t.k==='trough'&&FS.done.includes(t.id))FARM_WATERS.push({x:t.x,z:t.z,r:2.6})}
 
 export function farmContext(P){for(const t of LIST){if(FS.done.includes(t.id))continue;if(Math.hypot(P.pos.x-t.x,P.pos.z-t.z)<2.8){const T_=TASKS[t.k],c=T_.cost;return{k:'farm',t,l:has(c)?`${T_.label}${Object.keys(c).length?' — '+costTxt(c):''} (E)`:`${T_.label} : il faut ${costTxt(c)}`}}}return null}
 // renvoie {hold, done()} pour que le jeu lance l'action « maintenue »
@@ -61,6 +61,9 @@ export function farmTick(){const d=ENV.day;if(lastDay!=null&&d<lastDay){const n=
 export function farmMap(g,edge){for(const f of FARMS){const[x,y]=edge(f.site.x,f.site.z),ok=farmDone(f),n=f.tasks.filter(t=>FS.done.includes(t.id)).length;
   g.fillStyle=ok?'#58c374':'#c8823a';g.beginPath();g.moveTo(x,y-9);g.lineTo(x+8,y-2);g.lineTo(x+8,y+7);g.lineTo(x-8,y+7);g.lineTo(x-8,y-2);g.fill();if(!ok){g.fillStyle='#fff';g.font='bold 13px Figtree,sans-serif';g.textAlign='center';g.fillText(n+'/'+f.tasks.length,x,y+22)}}}
 export function farmNearest(P){let best=null,bd=1e9;for(const f of FARMS)if(!farmDone(f)){const d=Math.hypot(P.pos.x-f.site.x,P.pos.z-f.site.z);if(d<bd){bd=d;best=f}}return best}
+// un chantier déjà fait peut être endommagé (feu, tempête) : il redevient à faire
+export function breakTask(farm,kinds=['fence','garden']){const t=farm.tasks.find(t=>kinds.includes(t.k)&&FS.done.includes(t.id));if(!t)return null;FS.done=FS.done.filter(i=>i!==t.id);drawTask(t);refreshWaters();return t}
+export const restoredFarms=()=>FARMS.filter(farmDone);
 export const farmProgress=()=>({done:FS.done.length,total:LIST.length});
 export function farmSave(){return FS.done.slice()}
 export function farmLoad(d){FS.done=Array.isArray(d)?d:[];for(const t of LIST)drawTask(t);refreshWaters()}

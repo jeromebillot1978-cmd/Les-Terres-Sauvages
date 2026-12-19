@@ -6,6 +6,7 @@ import {newPlayer,initPlayer,updatePlayer,updateCamera,camInput,camZoom} from '.
 import {initGame,beginPlay,tickGame,hud,save,hasSave,useAction,stepPlayer} from './game.js';
 import {openBuild,closeBuild,buildClick} from './survival.js';
 import {openJournal,closeJournal,journalTab} from './progress.js';
+import {closeTalk} from './npc.js';
 const $=id=>document.getElementById(id);
 if(MOBILE)document.body.classList.add('touch');
 
@@ -32,6 +33,7 @@ addEventListener('keydown',e=>{if(e.code==='Space'||e.code.startsWith('Arrow'))e
   if(S.state==='play'){if(e.code==='Space')inp.act.add('jump');if(e.code==='KeyE')useAction();if(e.code==='KeyB')openBuild();if(e.code==='KeyJ')openJournal();if(e.code==='Escape'||e.code==='KeyP')pause(true)}
   else if(S.state==='build'&&(e.code==='Escape'||e.code==='KeyB'))closeBuild()
   else if(S.state==='journal'&&(e.code==='Escape'||e.code==='KeyJ'))closeJournal()
+  else if(S.state==='talk'&&e.code==='Escape')closeTalk()
   else if(S.state==='pause'&&(e.code==='Escape'||e.code==='KeyP'))pause(false)});
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{keys.clear();mouseSpray=padSpray=false});
 function readKeys(){let x=0,z=0;if(keys.has('KeyW')||keys.has('KeyZ')||keys.has('ArrowUp'))z+=1;if(keys.has('KeyS')||keys.has('ArrowDown'))z-=1;if(keys.has('KeyA')||keys.has('KeyQ')||keys.has('ArrowLeft'))x-=1;if(keys.has('KeyD')||keys.has('ArrowRight'))x+=1;
@@ -67,7 +69,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){pause(true
 let last=performance.now(),saveT=30;
 function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/1000);last=now;S.time+=dt;
   if(S.state==='play'){readKeys();const spd=stepPlayer(dt,inp);inp.act.clear();updateEnv(dt,S.P.pos);updFx(dt);tickGame(dt);hud(dt);ambience(ENV.rain,ENV.storm);updateCamera(dt,spd);if((saveT-=dt)<=0){saveT=30;save()}}
-  else if(S.state==='title'||S.state==='pause'||S.state==='build'||S.state==='journal'){updateEnv(S.state==='title'?dt:0,S.P.pos);if(S.state==='title'){const t=SITES.towers[0];S.camera.position.set(S.P.pos.x+Math.sin(S.time*.05)*16,S.P.pos.y+6,S.P.pos.z+Math.cos(S.time*.05)*16);S.camera.lookAt(S.P.pos.x,S.P.pos.y+2,S.P.pos.z)}}
+  else if(S.state==='title'||S.state==='pause'||S.state==='build'||S.state==='journal'||S.state==='talk'){updateEnv(S.state==='title'?dt:0,S.P.pos);if(S.state==='title'){const t=SITES.towers[0];S.camera.position.set(S.P.pos.x+Math.sin(S.time*.05)*16,S.P.pos.y+6,S.P.pos.z+Math.cos(S.time*.05)*16);S.camera.lookAt(S.P.pos.x,S.P.pos.y+2,S.P.pos.z)}}
   renderer.render(S.scene,S.camera)}
 async function boot(){const status=t=>$('play').textContent=t;status('Création de la vallée…');await new Promise(r=>setTimeout(r,30));
   buildWorld();initFx();S.P=newPlayer();initPlayer();initGame();S.state='title';requestAnimationFrame(frame);

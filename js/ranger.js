@@ -5,33 +5,35 @@ import {burst,shakeOffset,SND} from './fx.js';
 
 /* ---------- modèle ---------- */
 const M=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const MAT={skin:M('#d4a07a',.7),shirt:M('#56623a'),vest:M('#7a6440',.9),pants:M('#3c3a30'),boot:M('#2a1d14',.7),hat:M('#8a7448'),band:M('#3a2a18'),hair:M('#3a2618'),tank:M('#b0342a',.45,.3),metal:M('#9aa2aa',.35,.8),hose:M('#1c1c1c',.6),badge:M('#e2b840',.3,.9)};
+const BASE={skin:M('#d4a07a',.7),shirt:M('#56623a'),vest:M('#7a6440',.9),pants:M('#3c3a30'),boot:M('#2a1d14',.7),hat:M('#8a7448'),band:M('#3a2a18'),hair:M('#3a2618'),tank:M('#b0342a',.45,.3),metal:M('#9aa2aa',.35,.8),hose:M('#1c1c1c',.6),badge:M('#e2b840',.3,.9)};
 function part(geo,mat,x=0,y=0,z=0,parent){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;if(parent)parent.add(m);return m}
 const cap=(r,l)=>new THREE.CapsuleGeometry(r,l,4,10);
 function limb(parent,x,y,z,r1,l1,r2,l2,m1,m2,endGeo,endMat,endOff){
   const a=new THREE.Group();a.position.set(x,y,z);parent.add(a);part(cap(r1,l1),m1,0,-(l1/2+r1*.6),0,a);
   const b=new THREE.Group();b.position.set(0,-(l1+r1*1.2),0);a.add(b);part(cap(r2,l2),m2,0,-(l2/2+r2*.6),0,b);
   if(endGeo)part(endGeo,endMat,endOff[0],endOff[1]-(l2+r2*1.2),endOff[2],b);return{a,b}}
-export function buildRanger(){
+const PAL={};function palette(o){const k=JSON.stringify(o);if(PAL[k])return PAL[k];const m={...BASE};for(const n of['skin','shirt','vest','pants','hat','hair'])if(o[n])m[n]=M(o[n],n==='skin'?.7:.85);return PAL[k]=m}
+// o : couleurs (skin, shirt, vest, pants, hat, hair), tank:false pour un PNJ sans réservoir, hat:'none' sans chapeau
+export function buildRanger(o={}){const MAT=palette(o);
   const root=new THREE.Group(),hips=new THREE.Group();hips.position.y=.96;root.add(hips);
   const chest=new THREE.Group();hips.add(chest);
   part(new THREE.CylinderGeometry(.2,.17,.22,12),MAT.pants,0,0,0,hips);
   part(cap(.21,.36),MAT.shirt,0,.36,0,chest);const vest=part(new THREE.CylinderGeometry(.235,.2,.42,12,1,true),MAT.vest,0,.4,0,chest);vest.material=MAT.vest.clone();vest.material.side=THREE.DoubleSide;
   part(new THREE.SphereGeometry(.035,8,6),MAT.badge,-.11,.52,.2,chest);
   // réservoir d'eau dorsal + tuyau
-  part(new THREE.CylinderGeometry(.13,.13,.5,14),MAT.tank,0,.42,-.28,chest);part(new THREE.SphereGeometry(.13,12,8),MAT.tank,0,.67,-.28,chest);part(new THREE.CylinderGeometry(.03,.03,.08,8),MAT.metal,0,.78,-.28,chest);
+  if(o.tank!==false){part(new THREE.CylinderGeometry(.13,.13,.5,14),MAT.tank,0,.42,-.28,chest);part(new THREE.SphereGeometry(.13,12,8),MAT.tank,0,.67,-.28,chest);part(new THREE.CylinderGeometry(.03,.03,.08,8),MAT.metal,0,.78,-.28,chest);}
   const neck=new THREE.Group();neck.position.y=.66;chest.add(neck);part(new THREE.CylinderGeometry(.06,.07,.1,8),MAT.skin,0,.04,0,neck);
   const head=new THREE.Group();head.position.y=.2;neck.add(head);const hg=new THREE.SphereGeometry(.135,16,12);hg.scale(1,1.12,1.05);part(hg,MAT.skin,0,0,0,head);
   part(new THREE.SphereGeometry(.14,14,10,0,Math.PI*2,0,1.3),MAT.hair,0,.02,-.01,head);part(new THREE.SphereGeometry(.025,6,5),MAT.skin,0,-.01,.14,head);
   for(const sx of[-1,1])part(new THREE.SphereGeometry(.016,6,5),MAT.band,sx*.05,.03,.125,head);
   // chapeau de ranger
-  part(new THREE.CylinderGeometry(.3,.3,.02,20),MAT.hat,0,.12,0,head);part(new THREE.CylinderGeometry(.12,.15,.16,14),MAT.hat,0,.2,0,head);part(new THREE.CylinderGeometry(.152,.152,.035,14),MAT.band,0,.14,0,head);
+  if(o.hat!=='none'){  part(new THREE.CylinderGeometry(.3,.3,.02,20),MAT.hat,0,.12,0,head);part(new THREE.CylinderGeometry(.12,.15,.16,14),MAT.hat,0,.2,0,head);part(new THREE.CylinderGeometry(.152,.152,.035,14),MAT.band,0,.14,0,head);}
   const arms=[],legs=[];
   for(const sx of[-1,1]){arms.push(limb(chest,sx*.3,.56,0,.065,.24,.055,.22,MAT.shirt,MAT.skin,new THREE.SphereGeometry(.06,8,6),MAT.skin,[0,-.03,0]));
     legs.push(limb(hips,sx*.11,-.05,0,.085,.32,.07,.3,MAT.pants,MAT.pants,new THREE.BoxGeometry(.13,.1,.28),MAT.boot,[0,-.02,.05]))}
   // lance à eau dans la main droite
   const nozzle=new THREE.Group();nozzle.position.set(0,-.3,.04);arms[1].b.add(nozzle);part(new THREE.CylinderGeometry(.025,.03,.32,8),MAT.metal,0,0,.12,nozzle).rotation.x=Math.PI/2;
-  const tip=new THREE.Object3D();tip.position.set(0,0,.3);nozzle.add(tip);
+  nozzle.visible=o.tank!==false;const tip=new THREE.Object3D();tip.position.set(0,0,.3);nozzle.add(tip);
   return{root,hips,chest,neck,head,arms,legs,nozzle,tip,ph:0,t:0,blink:0};
 }
 export function animRanger(R,dt,spd,o={}){R.t+=dt;const run=spd>4.2,A=clamp(spd/3.4,0,1)*(run?.95:.6);R.ph+=dt*(run?spd*1.5:spd*2.1);const s=Math.sin(R.ph),c=Math.cos(R.ph);

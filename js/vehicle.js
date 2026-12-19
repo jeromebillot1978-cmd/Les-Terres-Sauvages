@@ -47,7 +47,7 @@ const fmt=s=>{const m=Math.floor(s/60),r=s-m*60;return `${m}:${r<10?'0':''}${r.t
 /* ---------- conduite ---------- */
 export function updateQuad(dt,inp,addRep){const P=S.P;let thr=clamp(inp.mz,-1,1),st=clamp(inp.mx,-1,1);if(race&&race.cd>0)thr=0;
   const zn=zoneAt(QD.pos.x,QD.pos.z),pond=SITES.pond,inW=Math.hypot(QD.pos.x-pond.x,QD.pos.z-pond.z)<pond.r,snow=zn==='montagnes'&&QD.pos.y>38;
-  const top=(inp.sprint?22:17)*(S.quadBoost||1)*(inW?.4:1)*(snow?.85:1),grip=snow?2.2:inW?1.5:4;
+  const top=(inp.sprint?22:17)*(S.quadBoost||1)*(QD.broken?.18:1)*(inW?.4:1)*(snow?.85:1),grip=snow?2.2:inW?1.5:4;
   if(thr>0)QD.speed+=thr*(QD.speed<0?14:9)*dt;else if(thr<0)QD.speed+=thr*(QD.speed>0?16:6)*dt;else QD.speed=damp(QD.speed,0,1.2,dt);
   // pente : ralentit en montée, accélère en descente
   const fx=Math.sin(QD.yaw),fz=Math.cos(QD.yaw),hF=H(QD.pos.x+fx*1.1,QD.pos.z+fz*1.1),hB=H(QD.pos.x-fx*1.1,QD.pos.z-fz*1.1),slope=(hF-hB)/2.2;QD.speed-=slope*9*dt;
@@ -60,6 +60,7 @@ export function updateQuad(dt,inp,addRep){const P=S.P;let thr=clamp(inp.mz,-1,1)
   const rx=Math.cos(QD.yaw),rz=-Math.sin(QD.yaw),hL=H(QD.pos.x-rx*.7,QD.pos.z-rz*.7),hR=H(QD.pos.x+rx*.7,QD.pos.z+rz*.7);
   QD.pitch=damp(QD.pitch,Math.atan2(hF-hB,2.2),8,dt);QD.roll=damp(QD.roll,Math.atan2(hR-hL,1.4)*-1+QD.steer*clamp(QD.speed/20,0,1)*.08,8,dt);
   if(Math.abs(QD.speed)>5&&Math.random()<dt*(grip<3?14:8))burst(V(QD.pos.x-fx*1,QD.pos.y+.2,QD.pos.z-fz*1),snow?0xeef2f8:inW?0xcfe8ff:0x7a6a58,2,2,.35,.5);
+  if(QD.broken&&Math.random()<dt*6)burst(V(QD.pos.x,QD.pos.y+1,QD.pos.z),0x3a3a3a,1,.8,.4,1.2,-1);
   placeQuad(dt);P.pos.set(QD.pos.x,QD.pos.y,QD.pos.z);P.yaw=QD.yaw;P.vel.set(0,0,0);
   const seat=V(-Math.sin(QD.yaw)*.15,.32,-Math.cos(QD.yaw)*.15).add(QD.pos);placeRider(seat,QD.yaw,QD.pitch,QD.roll,dt,QD.steer);
   if((QD.eng=(QD.eng||0)-dt)<=0){QD.eng=.09;if(Math.abs(QD.speed)>1)SND.engine&&SND.engine(Math.abs(QD.speed))}
@@ -80,5 +81,5 @@ export function quadMap(g,edge){const[x,y]=edge(QD.pos.x,QD.pos.z);if(!S.P.quad)
   for(const t of TRACKS){const[a,b]=edge(t.start.x,t.start.z);g.strokeStyle='#58c374';g.lineWidth=3;g.beginPath();g.arc(a,b,6,0,7);g.stroke();g.fillStyle='#58c374';g.beginPath();g.moveTo(a-2,b-4);g.lineTo(a+4,b);g.lineTo(a-2,b+4);g.fill()}
   const p=raceTarget();if(p){const[a,b]=edge(p[0],p[1]);g.fillStyle='#f2c230';g.beginPath();g.arc(a,b,7+Math.sin(S.time*8)*2,0,7);g.fill()}}
 export function quadHud(){const P=S.P;$('spd').classList.toggle('hide',!P.quad);if(P.quad)$('spd').textContent=Math.round(Math.abs(QD.speed)*3.6)+' km/h'}
-export function quadSave(){return{x:QD.pos.x,z:QD.pos.z,yaw:QD.yaw,best:QD.best,medals:QD.medals}}
-export function quadLoad(d){if(!d)return;QD.pos.set(d.x,H(d.x,d.z),d.z);QD.yaw=d.yaw||0;QD.best=d.best||{};QD.medals=d.medals||{};placeQuad(0)}
+export function quadSave(){return{x:QD.pos.x,z:QD.pos.z,yaw:QD.yaw,best:QD.best,medals:QD.medals,broken:!!QD.broken}}
+export function quadLoad(d){if(!d)return;QD.pos.set(d.x,H(d.x,d.z),d.z);QD.yaw=d.yaw||0;QD.best=d.best||{};QD.medals=d.medals||{};QD.broken=!!d.broken;placeQuad(0)}

@@ -36,6 +36,7 @@ if(Math.hypot(x-SITES.ranch.x-30,z-SITES.ranch.z-20)<30)return true;return pathD
 /* ---------- collisions ---------- */
 const GRID=new Map(),CS=8;
 export function addCol(x,z,r){const k=Math.floor(x/CS)+','+Math.floor(z/CS);if(!GRID.has(k))GRID.set(k,[]);GRID.get(k).push([x,z,r])}
+export function removeCol(x,z){const a=GRID.get(Math.floor(x/CS)+','+Math.floor(z/CS));if(!a)return;for(let i=a.length-1;i>=0;i--)if(Math.abs(a[i][0]-x)<.01&&Math.abs(a[i][1]-z)<.01)a.splice(i,1)}
 export function pushOut(p,rad){const cx=Math.floor(p.x/CS),cz=Math.floor(p.z/CS);let hit=false;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=GRID.get((cx+i)+','+(cz+j));if(!a)continue;for(const c of a){const dx=p.x-c[0],dz=p.z-c[1],d=Math.hypot(dx,dz),m=c[2]+rad;if(d<m&&d>1e-4){p.x=c[0]+dx/d*m;p.z=c[1]+dz/d*m;hit=true}}}
 const dc=Math.hypot(p.x,p.z);if(dc>WR){p.x*=WR/dc;p.z*=WR/dc}return hit}
 function colBox(x,z,ry,w,d){const L=Math.max(w,d),r=Math.min(w,d)/2,n=Math.max(1,Math.round(L/(r*2)));const ax=w>=d?1:0;for(let i=0;i<n;i++){const t=(i+.5)/n-.5,lx=ax?t*w:0,lz=ax?0:t*d;addCol(x+lx*Math.cos(ry)+lz*Math.sin(ry),z-lx*Math.sin(ry)+lz*Math.cos(ry),r*1.05)}}
@@ -278,7 +279,7 @@ export function buildWorld(){
     if(zn==='foret'||zn==='montagnes'&&y<40){for(let k=0;k<3;k++)if(cnt.f<NF&&rnd()<.75){const fx=x+R(-4,4),fz=z+R(-4,4);if(pathDist(fx,fz)<3)continue;const fs=R(.7,1.5);m4.compose(V(fx,H(fx,fz)-.05,fz),q.setFromAxisAngle(V(0,1,0),rnd()*6),V(fs,fs,fs));fM.setMatrixAt(cnt.f++,m4)}
       if(cnt.b<NB&&rnd()<.25){const bx=x+R(-3,3),bz=z+R(-3,3),bs=R(.7,1.6);m4.compose(V(bx,H(bx,bz)-.1,bz),q.setFromAxisAngle(V(0,1,0),rnd()*6),V(bs,bs*R(.7,1.1),bs));bM.setMatrixAt(cnt.b,m4);col.setHSL(R(.2,.3),R(.3,.5),R(.7,1));bM.setColorAt(cnt.b++,col)}
       if(cnt.l<NL&&rnd()<.03){const lx=x+R(-5,5),lz=z+R(-5,5);m4.compose(V(lx,H(lx,lz),lz),q.setFromAxisAngle(V(0,1,0),rnd()*6),V(R(.8,1.3),1,1));lM.setMatrixAt(cnt.l++,m4);addCol(lx,lz,1)}}}
-  fP.forEach((m,i)=>m.count=cnt.p[i]);fO.forEach((m,i)=>m.count=cnt.o[i]);tP.count=cnt.t;dM.count=cnt.d;lM.count=cnt.l;fM.count=cnt.f;bM.count=cnt.b;
+  S.treeMeshes=[...fP,...fO];fP.forEach((m,i)=>m.count=cnt.p[i]);fO.forEach((m,i)=>m.count=cnt.o[i]);tP.count=cnt.t;dM.count=cnt.d;lM.count=cnt.l;fM.count=cnt.f;bM.count=cnt.b;
   for(const m of[...fP,...fO,tP,dM,lM]){m.castShadow=Q.shadow&&!MOBILE;m.receiveShadow=true;scene.add(m)}fM.receiveShadow=bM.receiveShadow=true;scene.add(fM,bM);
   // rochers
   {const N=320,M=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),rockMat,N);let n=0;for(let t=0;t<N*5&&n<N;t++){const a=rnd()*6.283,r=Math.sqrt(rnd())*WR,x=Math.cos(a)*r,z=Math.sin(a)*r;if(blocked(x,z,5))continue;const zn=zoneAt(x,z),s=(zn==='montagnes'?R(1,5):rnd()<.15?R(1.8,3.6):R(.4,1.3));q.setFromEuler(new THREE.Euler(R(-.3,.3),rnd()*6,R(-.3,.3)));m4.compose(V(x,H(x,z)-s*.3,z),q,V(s,s*R(.6,1),s));M.setMatrixAt(n++,m4);if(s>1)addCol(x,z,s*.85)}M.count=n;M.castShadow=Q.shadow;M.receiveShadow=true;scene.add(M)}
