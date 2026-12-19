@@ -37,9 +37,10 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .lv{display:grid;gap:4px}.lv b{font-family:Bitter,serif;color:var(--gold);font-size:16px}
 .bar{height:8px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden}.bar i{display:block;height:100%;width:50%;border-radius:8px;transition:width .15s}
 .lab{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);margin-bottom:-3px}
-#xpB{height:4px}#xpB i{background:var(--gold)}#hpB i{background:#d6503a}#stB i{background:#9ad07a}#wB i{background:var(--water)}#wB.low i{background:#ff8a5a;animation:blink 1s infinite}
+#xpB{height:4px}#xpB i{background:var(--gold)}#hpB i{background:#d6503a}#stB i{background:#9ad07a}#wB i{background:var(--water)}#foodB i{background:#e0a03a}#heatB i{background:#ff7a4a}#foodB.low i,#heatB.low i{animation:blink 1s infinite}.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}#inv{font-size:12px;color:var(--dim);font-weight:600}
+#wB.low i{background:#ff8a5a;animation:blink 1s infinite}
 @keyframes blink{50%{opacity:.4}}
-#mission{position:absolute;left:max(12px,env(safe-area-inset-left));top:186px;width:min(260px,44vw);padding:10px 12px}
+#mission{position:absolute;left:max(12px,env(safe-area-inset-left));top:232px;width:min(260px,44vw);padding:10px 12px}
 #mission small{display:block;color:var(--green2);font-size:11px;letter-spacing:.08em;font-weight:800}#mT{font-weight:800}#mD{font-size:13px;color:var(--dim);line-height:1.35}#mP{font-weight:800;color:var(--gold);font-size:14px}
 #top{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);padding:7px 14px;display:flex;gap:14px;align-items:center;font-size:13px;white-space:nowrap}
 #top b{color:var(--ink)}#top b.mid{color:var(--gold)}#top b.bad{color:var(--fire)}
@@ -54,7 +55,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #flash{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(220,90,20,.55));opacity:0;transition:opacity .25s}
 #keys{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font-size:12px;color:var(--dim);background:var(--panel);padding:6px 12px;border-radius:10px;white-space:nowrap}
 body.touch #keys{display:none}
-@media(max-width:700px){#map{width:110px;height:110px}#zinfo{top:126px;width:110px;font-size:10px}#sys{top:168px}#mission{top:168px;width:min(190px,50vw);padding:8px 10px}#mD{display:none}#top{top:auto;bottom:calc(220px + env(safe-area-inset-bottom));gap:10px;font-size:12px}#det{top:auto;bottom:calc(258px + env(safe-area-inset-bottom))}#toast{top:auto;bottom:calc(296px + env(safe-area-inset-bottom))}#prompt{bottom:calc(150px + env(safe-area-inset-bottom));left:30%}#stats{width:min(190px,48vw)}}
+@media(max-width:700px){#map{width:110px;height:110px}#zinfo{top:126px;width:110px;font-size:10px}#sys{top:168px}#mission{top:214px;width:min(190px,50vw);padding:8px 10px}#mD{display:none}#top{top:auto;bottom:calc(220px + env(safe-area-inset-bottom));gap:10px;font-size:12px}#det{top:auto;bottom:calc(258px + env(safe-area-inset-bottom))}#toast{top:auto;bottom:calc(296px + env(safe-area-inset-bottom))}#prompt{bottom:calc(150px + env(safe-area-inset-bottom));left:30%}#stats{width:min(190px,48vw)}}
 
 #touch{position:fixed;inset:0;z-index:12;pointer-events:none}
 #joy{position:absolute;width:124px;height:124px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);transform:translate(-50%,-50%)}
@@ -90,6 +91,8 @@ body.touch #keys{display:none}
     <div class="lab"><span>Santé</span></div><div class="bar" id="hpB"><i></i></div>
     <div class="lab"><span>Endurance</span></div><div class="bar" id="stB"><i></i></div>
     <div class="lab"><span>Eau de la citerne</span></div><div class="bar" id="wB"><i></i></div>
+    <div class="lab"><span>Faim</span><span>Chaleur</span></div><div class="duo"><div class="bar" id="foodB"><i></i></div><div class="bar" id="heatB"><i></i></div></div>
+    <div id="inv"></div>
   </div>
   <div id="mission" class="pane"><small>MISSION</small><div id="mT"></div><div id="mD"></div><div id="mP"></div></div>
   <div id="top" class="pane"><span>Forêt <b id="forest">100%</b></span><span>Feux <b id="fires">0</b></span><span>Trésors <b id="tres">0/12</b></span><span>Déchets <b id="lit">0/40</b></span></div>
@@ -99,23 +102,30 @@ body.touch #keys{display:none}
   <div id="sys"><button id="bPause" aria-label="Pause">II</button><button id="bMute" aria-label="Son">♪</button></div>
   <div id="toast"></div>
   <button id="prompt" class="hide"></button>
-  <div id="keys">ZQSD / flèches bouger · Maj courir · Espace sauter · Clic gauche maintenu ou F arroser · E action · Glisser la souris : caméra · Molette zoom · Échap pause</div>
+  <div id="keys">ZQSD / flèches bouger · Maj courir · Espace sauter · Clic gauche maintenu ou F arroser · E action · B construire · Glisser la souris : caméra · Molette zoom · Échap pause</div>
 </div>
 
 <div id="touch" class="hide"><div id="joy" class="hide"><div id="knob"></div></div>
   <div id="pads">
     <button data-a="use">Action</button><button data-a="spray" class="spray">Arroser</button>
     <button data-a="jump">Sauter</button>
-    <button data-a="sprint" id="bSprint">Courir</button>
+    <button data-a="sprint" id="bSprint">Courir</button><button data-a="build">Cons-<br>truire</button>
   </div>
 </div>
 
 <div id="pause" class="modal hide"><div class="card"><h2>Pause</h2>
-  <div class="help"><b>Déplacements</b><span>ZQSD ou flèches, Maj pour courir, Espace pour sauter</span><b>Arroser</b><span>Maintenir le clic gauche ou F (consomme l’eau de la citerne)</span><b>Action (E)</b><span>Monter aux tours, remplir la citerne, creuser, se reposer au poste</span><b>Déchets</b><span>Passe dessus pour les ramasser</span><b>Trésors</b><span>Suis le cercle doré, écoute le détecteur, creuse quand il est « brûlant »</span></div>
+  <div class="help"><b>Déplacements</b><span>ZQSD ou flèches, Maj pour courir, Espace pour sauter</span><b>Arroser</b><span>Maintenir le clic gauche ou F (consomme l’eau de la citerne)</span><b>Action (E)</b><span>Monter aux tours, remplir la citerne, creuser, se reposer au poste, construire la cabane, dormir</span><b>Construire (B)</b><span>Feu de camp, cabane, manger des baies</span><b>Survie</b><span>La faim baisse avec le temps ; le froid vient la nuit, sous la pluie, en montagne et dans l’eau</span><b>Déchets</b><span>Passe dessus pour les ramasser</span><b>Trésors</b><span>Suis le cercle doré, écoute le détecteur, creuse quand il est « brûlant »</span></div>
   <div class="q">Qualité graphique (recharge le jeu) : <button class="qbtn" data-q="high">Élevé</button><button class="qbtn" data-q="medium">Moyen</button><button class="qbtn" data-q="mobile">Mobile</button></div>
   <div class="cta"><button class="big" id="resume">Reprendre</button></div>
 </div></div>
 
+<div id="build" class="modal hide"><div class="card"><h2>Construire</h2><p id="bInv"></p>
+  <div class="opt"><div><h3>Feu de camp</h3><small id="bFeuC"></small><small>Réchauffe et éclaire. Ajoute du bois avec E pour le faire durer.</small></div><button data-b="feu" id="bFeu">Allumer</button></div>
+  <div class="opt"><div><h3>Cabane</h3><small id="bCabC"></small><small>3 étapes : fondations, murs, toit. Abri chaud, lit et sauvegarde.</small></div><button data-b="cabane" id="bCab">Poser</button></div>
+  <div class="opt"><div><h3>Manger des baies</h3><small>+22 de faim par baie.</small></div><button data-b="eat" id="bEat">Manger</button></div>
+  <div class="cta"><button class="big" data-b="close">Fermer</button></div>
+</div></div>
+<style>.opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.opt h3{font-size:18px}.opt small{display:block;color:var(--dim)}.opt button{background:var(--gold);color:#1a1405;font-weight:800;padding:10px 16px;border-radius:10px;min-height:44px}.opt button:disabled{background:#2a332c;color:#7d877f;cursor:default}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module" src="js/main.js"></script>
 </body>

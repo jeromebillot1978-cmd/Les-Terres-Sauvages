@@ -4,6 +4,7 @@ import {buildWorld,updateEnv,ENV,SITES} from './world.js';
 import {initFx,updFx,audioInit,ambience,setMuted,muted,SND} from './fx.js';
 import {newPlayer,initPlayer,updatePlayer,updateCamera,camInput,camZoom} from './ranger.js';
 import {initGame,beginPlay,tickGame,hud,save,hasSave,useAction} from './game.js';
+import {openBuild,closeBuild,buildClick} from './survival.js';
 const $=id=>document.getElementById(id);
 if(MOBILE)document.body.classList.add('touch');
 
@@ -27,7 +28,8 @@ addEventListener('resize',()=>{S.camera.aspect=innerWidth/innerHeight;S.camera.u
 /* ---------- commandes ---------- */
 const inp={mx:0,mz:0,sprint:false,walk:false,spray:false,act:new Set()};S.input=inp;const keys=new Set();let sprintT=false,mouseSpray=false,padSpray=false;
 addEventListener('keydown',e=>{if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();if(e.repeat)return;keys.add(e.code);
-  if(S.state==='play'){if(e.code==='Space')inp.act.add('jump');if(e.code==='KeyE')useAction();if(e.code==='Escape'||e.code==='KeyP')pause(true)}
+  if(S.state==='play'){if(e.code==='Space')inp.act.add('jump');if(e.code==='KeyE')useAction();if(e.code==='KeyB')openBuild();if(e.code==='Escape'||e.code==='KeyP')pause(true)}
+  else if(S.state==='build'&&(e.code==='Escape'||e.code==='KeyB'))closeBuild()
   else if(S.state==='pause'&&(e.code==='Escape'||e.code==='KeyP'))pause(false)});
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{keys.clear();mouseSpray=padSpray=false});
 function readKeys(){let x=0,z=0;if(keys.has('KeyW')||keys.has('KeyZ')||keys.has('ArrowUp'))z+=1;if(keys.has('KeyS')||keys.has('ArrowDown'))z-=1;if(keys.has('KeyA')||keys.has('KeyQ')||keys.has('ArrowLeft'))x-=1;if(keys.has('KeyD')||keys.has('ArrowRight'))x+=1;
@@ -44,9 +46,10 @@ const endP=e=>{if(e.pointerId===joy.id){joy.id=null;joy.vx=joy.vy=0;$('joy').cla
 addEventListener('pointerup',endP);addEventListener('pointercancel',endP);
 canvas.addEventListener('wheel',e=>camZoom(e.deltaY*.01),{passive:true});canvas.addEventListener('contextmenu',e=>e.preventDefault());
 document.querySelectorAll('#pads [data-a]').forEach(b=>{const a=b.dataset.a;
-  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audioInit();if(a==='sprint'){sprintT=!sprintT;b.classList.toggle('on',sprintT)}else if(a==='spray'){padSpray=true;b.classList.add('on')}else if(a==='use')useAction();else inp.act.add(a)});
+  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audioInit();if(a==='sprint'){sprintT=!sprintT;b.classList.toggle('on',sprintT)}else if(a==='spray'){padSpray=true;b.classList.add('on')}else if(a==='use')useAction();else if(a==='build')openBuild();else inp.act.add(a)});
   if(a==='spray')for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>{padSpray=false;b.classList.remove('on')})});
 $('prompt').addEventListener('click',()=>useAction());
+$('build').addEventListener('click',e=>{const b=e.target.closest('button[data-b]');if(b&&!b.disabled)buildClick(b.dataset.b)});
 on('toast',({t,c})=>{const box=$('toast'),d=document.createElement('div');d.textContent=t;if(c)d.className=c;box.appendChild(d);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>d.remove(),c?5200:3600)});
 
 /* ---------- menus ---------- */
@@ -61,7 +64,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){pause(true
 let last=performance.now(),saveT=30;
 function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/1000);last=now;S.time+=dt;
   if(S.state==='play'){readKeys();const spd=updatePlayer(dt,inp);inp.act.clear();updateEnv(dt,S.P.pos);updFx(dt);tickGame(dt);hud(dt);ambience(ENV.rain,ENV.storm);updateCamera(dt,spd);if((saveT-=dt)<=0){saveT=30;save()}}
-  else if(S.state==='title'||S.state==='pause'){updateEnv(S.state==='title'?dt:0,S.P.pos);if(S.state==='title'){const t=SITES.towers[0];S.camera.position.set(S.P.pos.x+Math.sin(S.time*.05)*16,S.P.pos.y+6,S.P.pos.z+Math.cos(S.time*.05)*16);S.camera.lookAt(S.P.pos.x,S.P.pos.y+2,S.P.pos.z)}}
+  else if(S.state==='title'||S.state==='pause'||S.state==='build'){updateEnv(S.state==='title'?dt:0,S.P.pos);if(S.state==='title'){const t=SITES.towers[0];S.camera.position.set(S.P.pos.x+Math.sin(S.time*.05)*16,S.P.pos.y+6,S.P.pos.z+Math.cos(S.time*.05)*16);S.camera.lookAt(S.P.pos.x,S.P.pos.y+2,S.P.pos.z)}}
   renderer.render(S.scene,S.camera)}
 async function boot(){const status=t=>$('play').textContent=t;status('Création de la vallée…');await new Promise(r=>setTimeout(r,30));
   buildWorld();initFx();S.P=newPlayer();initPlayer();initGame();S.state='title';requestAnimationFrame(frame);

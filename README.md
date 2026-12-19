@@ -8,6 +8,8 @@ Jeu 3D de garde forestier dans le navigateur (Three.js, sans installation).
 - Ramasser les déchets de la vallée
 - Retrouver 12 trésors cachés avec le détecteur
 
-À venir : survie et cabane, rénovation des fermes, courses de quad, intégration Playgama.
+- Survie : faim, chaleur, bois, pierres, baies, feux de camp et cabane à construire en 3 étapes
+
+À venir : rénovation des fermes, courses de quad, intégration Playgama.
 
 Lancer : servir le dossier avec n'importe quel serveur web statique et ouvrir `index.html`.
