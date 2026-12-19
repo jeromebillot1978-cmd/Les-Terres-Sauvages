@@ -48,6 +48,9 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #race{position:absolute;left:50%;top:96px;transform:translateX(-50%);padding:8px 16px;display:grid;justify-items:center;gap:0}#race b{color:var(--green2);font-size:13px}#rT{font-family:Bitter,serif;font-size:30px;font-weight:800;line-height:1.1}#race small{color:var(--dim);font-size:12px}
 #spd{position:absolute;left:50%;bottom:60px;transform:translateX(-50%);padding:6px 16px;font-family:Bitter,serif;font-weight:800;font-size:22px}
 #evt{position:absolute;left:50%;top:58px;transform:translateX(-50%) translateY(38px);padding:6px 14px;font-weight:800;font-size:14px;color:#ffd8c8;border-color:var(--fire);max-width:min(92vw,560px);text-align:center}
+#binoc{position:absolute;inset:0;background:radial-gradient(ellipse 34% 44% at 36% 50%,transparent 92%,#000 95%),radial-gradient(ellipse 34% 44% at 64% 50%,transparent 92%,#000 95%);mix-blend-mode:multiply}
+#shot{position:absolute;inset:0;background:#fff;opacity:.8}
+#reel{position:absolute;left:50%;bottom:170px;transform:translateX(-50%);width:min(320px,80vw);padding:10px 14px;display:grid;gap:4px}#reel small{color:var(--dim);font-size:12px}#reel .bar{height:12px}
 #map{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:160px;height:160px;border-radius:50%;border:2px solid var(--line)}
 #zinfo{position:absolute;right:max(12px,env(safe-area-inset-right));top:180px;width:160px;text-align:center;font-size:12px;color:var(--dim)}#zN{display:block;color:var(--ink);font-weight:800;font-size:13px}
 #sys{position:absolute;right:max(12px,env(safe-area-inset-right));top:226px;display:flex;gap:6px;pointer-events:auto}#sys button{width:44px;height:44px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-weight:800}
@@ -107,25 +110,28 @@ body.touch #keys{display:none}
   <div id="zinfo"><span id="zN"></span><span id="envL"></span></div>
   <div id="sys"><button id="bJournal" aria-label="Journal">J</button><button id="bPause" aria-label="Pause">II</button><button id="bMute" aria-label="Son">♪</button></div>
   <div id="toast"></div>
+  <div id="binoc" class="hide"></div><div id="shot" class="hide"></div>
+  <div id="reel" class="pane hide"><small>Remontée</small><div class="bar"><i id="reelP" style="width:0;background:#58c374"></i></div><small>Tension de la ligne</small><div class="bar"><i id="reelT" style="width:0"></i></div></div>
   <button id="prompt" class="hide"></button>
-  <div id="keys">ZQSD / flèches bouger · Maj courir · Espace sauter · Clic gauche maintenu ou F arroser · E action · B construire · J journal · Glisser la souris : caméra · Molette zoom · Échap pause</div>
+  <div id="keys">ZQSD / flèches bouger · Maj courir · Espace sauter · Clic gauche maintenu ou F arroser · E action · B construire · J journal · V jumelles · X photo · L lampe · Glisser la souris : caméra · Molette zoom · Échap pause</div>
 </div>
 
 <div id="touch" class="hide"><div id="joy" class="hide"><div id="knob"></div></div>
   <div id="pads">
     <button data-a="use">Action</button><button data-a="spray" class="spray">Arroser</button>
     <button data-a="jump">Sauter</button>
-    <button data-a="sprint" id="bSprint">Courir</button><button data-a="build">Cons-<br>truire</button>
+    <button data-a="sprint" id="bSprint">Courir</button><button data-a="build">Cons-<br>truire</button><button data-a="lamp" id="pLamp" class="hide">Lampe</button><button data-a="binoc" id="pBinoc" class="hide">Jumel-<br>les</button><button data-a="photo" id="pPhoto" class="hide">Photo</button>
   </div>
 </div>
 
 <div id="pause" class="modal hide"><div class="card"><h2>Pause</h2>
-  <div class="help"><b>Déplacements</b><span>ZQSD ou flèches, Maj pour courir, Espace pour sauter</span><b>Arroser</b><span>Maintenir le clic gauche ou F (consomme l’eau de la citerne)</span><b>Action (E)</b><span>Monter aux tours, remplir la citerne, creuser, se reposer au poste, construire la cabane, dormir</span><b>Journal (J)</b><span>Missions du jour, réputation de la vallée, carrière, faune, inventaire</span><b>Construire (B)</b><span>Feu de camp, cabane, manger des baies</span><b>Fermes</b><span>Rénove les 5 fermes abandonnées (maisons orange sur la carte) : chaque chantier se fait avec E et demande des matériaux</span><b>Quad</b><span>Monte avec E. Avance/recule et tourne avec ZQSD ou le joystick, Maj pour le turbo. Passe dans l’arche verte d’un circuit pour lancer une course</span><b>Personnages</b><span>Parle-leur avec E : vétérinaire (trousses), mécanicien (quad, améliorations), marchande (échanges), garde Paul (conseils), fermiers et randonneurs</span><b>Événements 🚨</b><span>Animaux blessés, malades, piégés ou égarés, randonneur perdu, arbres tombés, livraisons… indiqués en haut de l’écran et sur la carte</span><b>Survie</b><span>La faim baisse avec le temps ; le froid vient la nuit, sous la pluie, en montagne et dans l’eau</span><b>Déchets</b><span>Passe dessus pour les ramasser</span><b>Trésors</b><span>Suis le cercle doré, écoute le détecteur, creuse quand il est « brûlant »</span></div>
+  <div class="help"><b>Déplacements</b><span>ZQSD ou flèches, Maj pour courir, Espace pour sauter</span><b>Arroser</b><span>Maintenir le clic gauche ou F (consomme l’eau de la citerne)</span><b>Action (E)</b><span>Monter aux tours, remplir la citerne, creuser, se reposer au poste, construire la cabane, dormir</span><b>Équipement</b><span>Menu B → Fabrication : hache, pioche, canne à pêche, gourde, sac, lampe (L), jumelles (V), appareil photo (X), trousses. Certains objets demandent l’atelier de ta base</span><b>Fermes et pêche</b><span>Parcelles et mangeoires dans les fermes rénovées ; pêche au bord de la mare : ferre à la touche puis maintiens E en relâchant quand la ligne se tend</span><b>Journal (J)</b><span>Missions du jour, réputation de la vallée, carrière, faune, inventaire</span><b>Construire (B)</b><span>Feu de camp, cabane, manger des baies</span><b>Fermes</b><span>Rénove les 5 fermes abandonnées (maisons orange sur la carte) : chaque chantier se fait avec E et demande des matériaux</span><b>Quad</b><span>Monte avec E. Avance/recule et tourne avec ZQSD ou le joystick, Maj pour le turbo. Passe dans l’arche verte d’un circuit pour lancer une course</span><b>Personnages</b><span>Parle-leur avec E : vétérinaire (trousses), mécanicien (quad, améliorations), marchande (échanges), garde Paul (conseils), fermiers et randonneurs</span><b>Événements 🚨</b><span>Animaux blessés, malades, piégés ou égarés, randonneur perdu, arbres tombés, livraisons… indiqués en haut de l’écran et sur la carte</span><b>Survie</b><span>La faim baisse avec le temps ; le froid vient la nuit, sous la pluie, en montagne et dans l’eau</span><b>Déchets</b><span>Passe dessus pour les ramasser</span><b>Trésors</b><span>Suis le cercle doré, écoute le détecteur, creuse quand il est « brûlant »</span></div>
   <div class="q">Qualité graphique (recharge le jeu) : <button class="qbtn" data-q="high">Élevé</button><button class="qbtn" data-q="medium">Moyen</button><button class="qbtn" data-q="mobile">Mobile</button></div>
   <div class="cta"><button class="big" id="resume">Reprendre</button></div>
 </div></div>
 
 <div id="build" class="modal hide"><div class="card"><h2>Construire</h2><p id="bInv"></p>
+  <div class="opt"><div><h3>Fabrication et cuisine</h3><small>Outils, équipements, trousses, repas.</small></div><button data-b="craft">Ouvrir</button></div>
   <div class="opt"><div><h3>Feu de camp</h3><small id="bFeuC"></small><small>Réchauffe et éclaire. Ajoute du bois avec E pour le faire durer.</small></div><button data-b="feu" id="bFeu">Allumer</button></div>
   <div class="opt"><div><h3>Cabane</h3><small id="bCabC"></small><small>3 étapes : fondations, murs, toit. Abri chaud, lit et sauvegarde.</small></div><button data-b="cabane" id="bCab">Poser</button></div>
   <div class="opt"><div><h3>Creuser un pare-feu</h3><small>Une bande de terre devant toi : le feu ne la traverse pas. Gratuit, 2 secondes.</small></div><button data-b="break">Creuser</button></div>
@@ -134,6 +140,9 @@ body.touch #keys{display:none}
   <div class="cta"><button class="big" data-b="close">Fermer</button></div>
 </div></div>
 <style>.opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.opt h3{font-size:18px}.opt small{display:block;color:var(--dim)}.opt button{background:var(--gold);color:#1a1405;font-weight:800;padding:10px 16px;border-radius:10px;min-height:44px}.opt button:disabled{background:#2a332c;color:#7d877f;cursor:default}</style>
+<div id="craft" class="modal hide"><div class="card jcard"><div class="jhead"><h2>Fabrication et cuisine</h2><button class="ghost" data-c="close" aria-label="Fermer">✕</button></div>
+  <div id="cTabs"><button data-t="fab">Fabrication</button><button data-t="cuisine">Cuisine et repas</button></div><div id="cBody"></div></div></div>
+<style>#cTabs{display:flex;gap:6px}#cTabs button{padding:8px 14px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid var(--line);min-height:42px;font-weight:600}#cTabs button.on{background:var(--green);border-color:var(--green)}#cBody .opt button{background:var(--gold);color:#1a1405;font-weight:800;padding:10px 16px;border-radius:10px;min-height:44px}#cBody .opt button:disabled{background:#2a332c;color:#7d877f}</style>
 <div id="talk" class="modal hide"><div class="card"><h2 id="tName"></h2><p id="tLine"></p><div id="tOpts"></div></div></div>
 <style>#tLine{color:var(--ink)!important;font-size:17px}#tOpts{display:grid;gap:8px}#tOpts button{text-align:left;padding:12px 16px;border-radius:10px;background:rgba(242,194,48,.12);border:1px solid rgba(242,194,48,.4);min-height:46px;font-weight:600}#tOpts button:disabled{opacity:.45;cursor:default}#tOpts .bye{background:rgba(255,255,255,.06);border-color:var(--line)}</style>
 <div id="journal" class="modal hide"><div class="card jcard"><div class="jhead"><h2>Journal du garde</h2><button class="ghost" data-j="close" aria-label="Fermer">✕</button></div>

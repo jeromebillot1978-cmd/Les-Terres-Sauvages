@@ -57,7 +57,7 @@ export function eventContext(P){const e=EV.cur;
   if(S.QD&&S.QD.broken&&!P.quad&&Math.hypot(P.pos.x-S.QD.pos.x,P.pos.z-S.QD.pos.z)<2.8)return{k:'fixquad',l:S.SV.inv.bois>=2?'Réparer le quad — 2 bois (E)':'Réparer le quad : il faut 2 bois (ou Marco au poste)'};
   return null}
 export function eventUse(c){const e=EV.cur;
-  if(c.k==='tree')return{hold:3,done(){clearTree(c.T);toast('Chemin dégagé (+4 bois).','gold')}};
+  if(c.k==='tree')return{hold:S.SV.eq.hache?1.5:3,done(){clearTree(c.T);toast('Chemin dégagé (+4 bois).','gold')}};
   if(c.k==='crate'){e.stage=1;toast(`Caisse chargée. Direction ${e.dest.name.toLowerCase()} !`,'gold');SND.pick();return{hold:0,done(){}}}
   if(c.k==='deliver'){e.stage=2;return{hold:0,done(){}}}
   if(c.k==='fixquad'){if(S.SV.inv.bois<2){toast('Il faut 2 bois pour réparer le quad.','warn');return null}return{hold:3,done(){S.SV.inv.bois-=2;S.QD.broken=false;toast('Quad réparé !','gold')}}}

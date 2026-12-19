@@ -42,7 +42,7 @@ function drawTask(t){if(t.g)S.scene.remove(t.g);const g=new THREE.Group(),y=H(t.
 
 function freeSpot(cx,cz,rr,minR,maxR){for(let t=0;t<120;t++){const a=rr()*6.283,r=minR+rr()*(maxR-minR),x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r,p=V(x,0,z);pushOut(p,2.6);if(Math.hypot(p.x-x,p.z-z)>.01)continue;
   let sl=0;for(const[a2,b]of[[2,0],[-2,0],[0,2],[0,-2]])sl=Math.max(sl,Math.abs(H(x+a2,z+b)-H(x,z)));if(sl>.9)continue;if(LIST.some(t=>Math.hypot(t.x-x,t.z-z)<5))continue;return[x,z]}return[cx+maxR,cz]}
-export function farmInit(){const rr=mulberry32(808);S.FARMS=FARMS;
+export function farmInit(){const rr=mulberry32(808);S.FARMS=FARMS;S.farmFS=()=>FS.done;
   for(const f of FARMS){const kinds=['debris','fence',f.id==='ferme'||f.id==='elevage'?'wall':'trough','garden'];if(f.id==='ferme')kinds.push('trough');f.tasks=[];
     for(const k of kinds){const r0=f.id==='ferme'?30:f.id==='elevage'?20:9,[x,z]=freeSpot(f.site.x,f.site.z,rr,r0,r0+12);const t={id:f.id+':'+k,k,x,z,rot:rr()*6.28,farm:f};LIST.push(t);f.tasks.push(t);drawTask(t);addCol(x,z,k==='debris'?.9:.6)}}}
 export const farmDone=f=>f.tasks.every(t=>FS.done.includes(t.id));

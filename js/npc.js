@@ -57,8 +57,11 @@ function options(n){const o=[],I=S.SV.inv;
     o.push({l:GEAR.lance?'Lance améliorée : déjà installée':`Lance améliorée (+25 % d’efficacité) — ${ct(L)}`,ok:!GEAR.lance&&has(L),f(){pay(L);GEAR.lance=1;S.applyGrade&&S.applyGrade();toast('Lance améliorée installée !','gold');SND.chime()}});
     o.push({l:GEAR.tank?'Réservoir renforcé : déjà installé':`Réservoir renforcé (+50 L) — ${ct(Tk)}`,ok:!GEAR.tank&&has(Tk),f(){pay(Tk);GEAR.tank=1;S.applyGrade&&S.applyGrade();S.P.water=S.P.waterMax;toast('Réservoir renforcé installé !','gold');SND.chime()}})}
   if(n.kind==='marchand'){const T=[[{baie:6},{trousse:1}],[{bois:8},{pierre:4}],[{pierre:6},{bois:8}],[{bois:5,pierre:3},{baie:5}]];
+    o.push({l:'Semences au hasard — 4 baies contre 3 semences',ok:has({baie:4}),f(){pay({baie:4});const k=['g_ble','g_carotte','g_patate','g_mais','g_tomate'][Math.floor(Math.random()*5)];I[k]=(I[k]||0)+3;toast(`+3 ${S.itemName(k).toLowerCase()}`,'gold');SND.pick()}});
+    if(!(S.SV.recipes||[]).includes('tarte'))o.push({l:'Acheter la recette de la tarte aux baies — 8 baies',ok:has({baie:8}),f(){pay({baie:8});S.learn('tarte')}});
     for(const[a,b]of T)o.push({l:`Échanger ${ct(a)} contre ${ct(b)}`,ok:has(a),f(){pay(a);for(const[k,v]of Object.entries(b))I[k]=(I[k]||0)+v;toast('Échange conclu.','gold');SND.pick()}})}
   if(n.kind==='garde'){o.push({l:'Des nouvelles de la vallée ?',ok:true,f(){say(n,S.gardeTip?S.gardeTip():'Tout est calme.');return true}})}
+  if(n.kind==='fermier'&&!(S.SV.recipes||[]).includes('ragout'))o.push({l:'Tu connais une bonne recette ?',ok:true,f(){S.learn('ragout');say(n,'Mon ragoût ! Des pommes de terre, des carottes et un peu de lait, rien de tel pour se réchauffer.');return true}});
   if(n.kind==='fermier'){o.push({l:'Une de tes bêtes s’est égarée ?',ok:true,f(){if(S.onEvent&&S.onEvent('lostRequest',n))say(n,'Oui ! Elle s’est sauvée, tu peux la ramener ? (marqueur doré sur la carte)');else say(n,'Non, tout le monde est là aujourd’hui, merci !');return true}})}
   if(n.lost&&!n.follow)o.unshift({l:'Je vous raccompagne au poste',ok:true,f(){n.follow=true;n.lost=false;toast(`${n.name} te suit. Ramène-le au poste de garde.`,'gold')}});
   return o}

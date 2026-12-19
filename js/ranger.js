@@ -69,7 +69,7 @@ export function updatePlayer(dt,inp){const P=S.P;let spd=0;
   const fwdX=-Math.sin(camYaw),fwdZ=-Math.cos(camYaw),rgX=-fwdZ,rgZ=fwdX;let dx=fwdX*mz+rgX*mx,dz=fwdZ*mz+rgZ*mx;
   const pond=SITES.pond,inPond=Math.hypot(P.pos.x-pond.x,P.pos.z-pond.z)<pond.r;
   const sprint=inp.sprint&&P.st>5&&ml>.1&&!P.spray;let tgt=(sprint?7.2:inp.walk?1.8:3.6)*Math.min(1,ml);if(inPond)tgt*=.55;if(P.spray)tgt*=.45;if(dig||P.hp<=0)tgt=0;
-  if(sprint)P.st=Math.max(0,P.st-dt*16);else P.st=Math.min(100,P.st+dt*(ml>.1?9:18));
+  if(sprint)P.st=Math.max(0,P.st-dt*16);else P.st=Math.min(100,P.st+dt*(ml>.1?9:18)*(S.staMult||1));
   const desired=V(dx,0,dz).normalize().multiplyScalar(tgt);const acc=P.air?2.5:12;P.vel.x=damp(P.vel.x,desired.x,acc,dt);P.vel.z=damp(P.vel.z,desired.z,acc,dt);
   spd=Math.hypot(P.vel.x,P.vel.z);
   if(P.spray){const a=Math.atan2(fwdX,fwdZ);P.yaw+=angDiff(P.yaw,a)*Math.min(1,dt*10)}else if(spd>.3)P.yaw+=angDiff(P.yaw,Math.atan2(P.vel.x,P.vel.z))*Math.min(1,dt*10);
@@ -85,10 +85,12 @@ export function updatePlayer(dt,inp){const P=S.P;let spd=0;
 
 /* ---------- caméra ---------- */
 let camYaw=0,camPitch=.32,camDist=6.2,lastDrag=-9,fov=58;const camT=V();
-export function camInput(dx,dy,touch){const k=touch?.008:.005;camYaw-=dx*k;camPitch=clamp(camPitch+dy*k,-.15,1.2);lastDrag=S.time}
+export function camInput(dx,dy,touch){const k=(touch?.008:.005)*(S.binoc?.25:1);camYaw-=dx*k;camPitch=clamp(camPitch+dy*k,-.15,1.2);lastDrag=S.time}
 export function camZoom(d){camDist=clamp(camDist+d,3,14)}
 export function setCamYaw(a){camYaw=a}
-export function updateCamera(dt,spd){const P=S.P,tw=P.tower;R.root.visible=!tw;
+export function updateCamera(dt,spd){const P=S.P,tw=P.tower;R.root.visible=!tw&&!S.binoc;
+  // jumelles : vue à la première personne, fort zoom
+  if(S.binoc){const hx=P.pos.x,hy=P.pos.y+1.65,hz=P.pos.z,p=clamp(camPitch-.32,-.5,.6);S.camera.position.set(hx,hy,hz);S.camera.lookAt(hx-Math.sin(camYaw)*Math.cos(p)*10,hy-Math.sin(p)*10,hz-Math.cos(camYaw)*Math.cos(p)*10);fov=damp(fov,16,6,dt);S.camera.fov=fov;S.camera.updateProjectionMatrix();FADE_TGT.value.set(hx,hy,hz);FADE_R.value=.1;camT.copy(P.pos);return}
   // en haut de la tour : vue à la première personne pour guetter la fumée
   if(tw){const hx=P.pos.x,hy=P.pos.y+1.65,hz=P.pos.z,p=clamp(camPitch-.12,-.5,.6);S.camera.position.set(hx,hy,hz);S.camera.lookAt(hx-Math.sin(camYaw)*Math.cos(p)*10,hy-Math.sin(p)*10,hz-Math.cos(camYaw)*Math.cos(p)*10);
     fov=damp(fov,62,4,dt);S.camera.fov=fov;S.camera.updateProjectionMatrix();FADE_TGT.value.set(hx,hy,hz);FADE_R.value=.1;camT.copy(P.pos);return}if(camT.distanceTo(P.pos)>25)camT.copy(P.pos);

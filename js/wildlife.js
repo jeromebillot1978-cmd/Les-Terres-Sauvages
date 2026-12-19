@@ -56,8 +56,9 @@ export function wildTick(dt){const P=S.P,ps=P.pos,qs=P.quad?Math.abs(S.QD?.speed
   for(const a of ANIMALS){const dx=a.pos.x-ps.x,dz=a.pos.z-ps.z,d=Math.hypot(dx,dz);const vis=d<170;a.v.root.visible=vis&&!a.hidden;if(!vis&&!a.rescue)continue;if(d>110&&Math.random()>.2&&!a.rescue)continue;
     const s=a.s;a.food=clamp(a.food-dt*.004+(a.state==='graze'?dt*.03:0),0,1);a.water=clamp(a.water-dt*.003+(a.state==='drink'?dt*.06:0),0,1);a.energy=clamp(a.energy-dt*.002+(a.state==='rest'||a.state==='sleep'?dt*.025:0),0,1);
     if(a.hidden){a.hideT-=dt;if(a.hideT<=0)a.hidden=false;continue}
-    if(d<14&&a.apDay!==ENV.nights){a.apDay=ENV.nights;stat('approach')}
-    if(d<14&&!WL.seen.includes(a.k)){WL.seen.push(a.k);toast(`Nouvelle espèce observée : ${s.name} (${WL.seen.length}/${Object.keys(SPEC).length})`,'gold');S.onSpecies&&S.onSpecies(a.k)}
+    let obs=d<14;if(!obs&&S.binoc&&d<90&&S.camFwd){const f=S.camFwd();obs=(dx*f.x+dz*f.z)/d>.975}
+    if(obs&&a.apDay!==ENV.nights){a.apDay=ENV.nights;stat('approach')}
+    if(obs&&!WL.seen.includes(a.k)){WL.seen.push(a.k);toast(`Nouvelle espèce observée : ${s.name} (${WL.seen.length}/${Object.keys(SPEC).length})`,'gold');S.onSpecies&&S.onSpecies(a.k)}
     // situations de secours : l'animal ne se comporte plus normalement
     if(a.rescue){rescueTick(a,dt,d);continue}
     // menaces : joueur, bruits, incendies

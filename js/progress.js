@@ -12,7 +12,7 @@ export const PR={stats:{},daily:null,dailyDone:0,lastDay:null};
 let G=null;
 export function gradeOf(xp){let i=0;for(let k=0;k<GRADES.length;k++)if(xp>=GRADES[k][0])i=k;return i}
 export function applyGrade(){const g=gradeOf(G.rep),P=S.P,gr=S.gear||{};P.waterMax=(g>=2?150:100)+(gr.tank?50:0);S.nozzle=(g>=3?1.35:1)*(gr.lance?1.25:1);S.quadBoost=g>=4?1.15:1;S.farmMult=g>=5?2:1}
-export function addXp(n,why){const g0=gradeOf(G.rep);G.rep=Math.max(0,G.rep+n);if(n>0&&why)toast(`${why} +${n} XP`,'gold');const g1=gradeOf(G.rep);
+export function addXp(n,why){if(n>0)n=Math.round(n*(S.xpMult||1));const g0=gradeOf(G.rep);G.rep=Math.max(0,G.rep+n);if(n>0&&why)toast(`${why} +${n} XP`,'gold');const g1=gradeOf(G.rep);
   if(g1>g0){toast(`Promotion : ${GRADES[g1][1]} ! Débloqué : ${UNLOCKS[g1]}.`,'gold');SND.chime();applyGrade();if(g1>=2&&S.P.water>=99)S.P.water=S.P.waterMax}}
 // compteurs d'activité utilisés par les missions du jour
 export function stat(k,n=1){PR.stats[k]=(PR.stats[k]||0)+n}
@@ -33,6 +33,11 @@ const POOL=[
   {k:'farmTask',min:1,max:2,t:n=>`Réaliser ${n} chantier${n>1?'s':''} de ferme`,xp:30,ok:d=>d.farmLeft>0},
   {k:'race',min:1,max:1,t:()=>'Terminer une course de quad',xp:50,ok:d=>d.quad},
   {k:'event',min:1,max:1,t:()=>'Régler un événement (🚨)',xp:40,ok:d=>d.mission>=3},
+  {k:'harvest',min:3,max:8,t:n=>`Récolter ${n} légumes ou céréales`,xp:8,ok:d=>d.plots>0},
+  {k:'feed',min:1,max:2,t:n=>`Nourrir les animaux de ${n} ferme${n>1?'s':''}`,xp:30,ok:d=>d.feeders>=1},
+  {k:'fish',min:1,max:3,t:n=>`Pêcher ${n} poisson${n>1?'s':''}`,xp:25,ok:d=>d.canne},
+  {k:'cook',min:1,max:2,t:n=>`Cuisiner ${n} plat${n>1?'s':''}`,xp:25,ok:d=>d.cookable},
+  {k:'photo',min:2,max:4,t:n=>`Photographier ${n} animaux`,xp:12,ok:d=>d.appareil},
   {k:'tower',min:1,max:1,t:()=>'Guetter depuis une tour de guet',xp:20},
   {k:'treasure',min:1,max:1,t:()=>'Déterrer un trésor',xp:50,ok:d=>d.treasureLeft>0&&d.mission>=4},
 ];
@@ -60,9 +65,10 @@ function renderJournal(){document.querySelectorAll('#jTabs button').forEach(b=>b
   else if(tab==='carriere'){const g=gradeOf(J.xp),nx=GRADES[g+1];h+=`<div class="jbig">${esc(GRADES[g][1])}<span>${J.xp} XP${nx?` · prochain grade à ${nx[0]} XP`:' · grade maximal'}</span></div>${nx?bar((J.xp-GRADES[g][0])/(nx[0]-GRADES[g][0]),'#f2c230'):''}<h3>Grades et avantages</h3>`;
     GRADES.forEach(([x,n],i)=>h+=`<div class="jrow${g>=i?' ok':''}"><b>${g>=i?'✓ ':''}${esc(n)} <span class="jx">${x} XP</span></b><small>${esc(UNLOCKS[i])}</small></div>`);
     h+=`<h3>Bilan</h3><div class="jgrid"><span>Feux éteints</span><b>${J.fires}</b><span>Déchets ramassés</span><b>${J.litter}</b><span>Trésors</span><b>${J.found}</b><span>Fermes rénovées</span><b>${J.farms}/5</b><span>Animaux secourus</span><b>${J.rescued}</b><span>Missions du jour réussies</span><b>${PR.dailyDone}</b></div>`}
-  else if(tab==='faune'){h+=`<h3>Carnet de faune (${J.fauna.filter(f=>f.seen).length}/${J.fauna.length})</h3><div class="jgrid">`;for(const f of J.fauna)h+=`<span>${f.seen?esc(f.name):'???'}</span><b>${f.seen?'Observé':'—'}</b>`;h+=`</div><p class="jnote">Approche-toi d’un animal sans courir pour le noter.</p>`}
-  else if(tab==='inventaire'){const I=J.inv;h+=`<div class="jgrid"><span>Bois</span><b>${I.bois}</b><span>Pierres</span><b>${I.pierre}</b><span>Baies</span><b>${I.baie}</b><span>Trousses vétérinaires</span><b>${I.trousse||0}</b><span>Eau de la citerne</span><b>${Math.round(J.water)} / ${J.waterMax} L</b></div><h3>Trésors (${J.treasures.length}/12)</h3>`;
-    h+=J.treasures.length?`<div class="jgrid">${J.treasures.map(t=>`<span>${esc(t)}</span><b>✓</b>`).join('')}</div>`:'<p>Aucun trésor pour l’instant.</p>'}
+  else if(tab==='faune'){h+=`<h3>Carnet de faune (${J.fauna.filter(f=>f.seen).length}/${J.fauna.length})</h3><div class="jgrid">`;for(const f of J.fauna)h+=`<span>${f.seen?esc(f.name):'???'}</span><b>${f.seen?'Observé':'—'}</b>`;h+=`</div><p class="jnote">Approche-toi d’un animal sans courir (ou observe-le aux jumelles) pour le noter. Photos d’espèces : ${J.photos}.</p><h3>Carnet de pêche</h3><div class="jgrid">`;for(const f of J.fish)h+=`<span>${f.n?esc(f.name):'???'} <span class="jx">${esc(f.rare)}</span></span><b>${f.n||'—'}</b>`;h+='</div>'}
+  else if(tab==='inventaire'){const I=J.inv;h+=`<div class="jgrid"><span>Eau de la citerne</span><b>${Math.round(J.water)} / ${J.waterMax} L</b>`;for(const[k,n]of Object.entries(J.items))if((I[k]||0)>0)h+=`<span>${esc(n)}</span><b>${I[k]}</b>`;h+='</div>';
+    h+=`<h3>Équipement</h3><p>${J.eq.length?esc(J.eq.join(', ')):'Aucun pour l’instant (menu B → Fabrication).'}</p><h3>Base</h3><p>${J.base?`Niveau : ${esc(J.base.name)}`:'Pas encore de cabane.'}</p>`;
+    h+=`<h3>Trésors (${J.treasures.length}/12)</h3>`+(J.treasures.length?`<div class="jgrid">${J.treasures.map(t=>`<span>${esc(t)}</span><b>✓</b>`).join('')}</div>`:'<p>Aucun trésor pour l’instant.</p>')}
   body.innerHTML=h}
 export function progressInit(g){G=g}
 export function progressSave(){return{stats:PR.stats,daily:PR.daily,dailyDone:PR.dailyDone}}

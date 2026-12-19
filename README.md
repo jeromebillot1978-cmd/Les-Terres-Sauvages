@@ -19,6 +19,8 @@ Jeu 3D de garde forestier dans le navigateur (Three.js, sans installation).
 
 - Monde vivant : animaux avec besoins, territoires, petits, sommeil et réactions au bruit et aux feux ; sauvetages (blessés, malades, piégés, égarés) ; personnages (vétérinaire, mécanicien, marchande, garde, fermiers, randonneurs) ; événements aléatoires ; incendies avec vent, sécheresse, 3 niveaux, pare-feu, zones brûlées et bâtiments menacés
 
+- Base évolutive en 5 niveaux, fabrication de 8 équipements et de trousses, cultures (blé, carottes, pommes de terre, maïs, tomates), élevage (œufs, lait, laine), cuisine (6 recettes dont 2 à découvrir), pêche (6 espèces dont une légendaire)
+
 À venir : intégration Playgama.
 
 Lancer : servir le dossier avec n'importe quel serveur web statique et ouvrir `index.html`.

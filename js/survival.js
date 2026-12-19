@@ -3,6 +3,7 @@ import {THREE,S,toast,clamp,V,RR,mulberry32} from './core.js';
 import {H,SITES,ENV,WR,zoneAt,pathDist,addCol,T,nightAmt} from './world.js';
 import {SND,burst} from './fx.js';
 import {stat} from './progress.js';
+import {give} from './craft.js';
 
 const $=id=>document.getElementById(id);
 export const SV={food:100,heat:100,inv:{bois:0,pierre:0,baie:0,trousse:1},cabin:null,camps:[]};
@@ -69,6 +70,7 @@ export function buildClick(k){const P=S.P,fx=P.pos.x+Math.sin(P.yaw)*2.5,fz=P.po
     if(slope>1.2||Math.hypot(cx-SITES.pond.x,cz-SITES.pond.z)<SITES.pond.r+4){toast('Le terrain est trop en pente ici. Cherche un endroit plat.','warn');return}
     pay(COST.cabane[0]);SV.cabin={x:cx,z:cz,rot:P.yaw+Math.PI,stage:1};drawCabin();SND.dig();toast('Fondations posées ! Récolte du bois pour monter les murs.','gold');S.onBuild&&S.onBuild('cabane');closeBuild()}
   else if(k==='eat'&&SV.inv.baie>0){SV.inv.baie--;SV.food=Math.min(100,SV.food+22);SND.pick();renderBuild()}
+  else if(k==='craft'){S.openCraft&&S.openCraft()}
   else if(k==='break'){closeBuild();S.digBreak&&S.digBreak()}
   else if(k==='quad'){S.bringQuad&&S.bringQuad();closeBuild()}
   else if(k==='close')closeBuild()}
@@ -86,7 +88,7 @@ export function survUse(c){const P=S.P;
   return false}
 export function survTick(dt){const P=S.P;
   // ramassage en passant dessus
-  for(const r of RES){if(r.back>0){r.back-=dt;if(r.back<=0)r.g.visible=true;continue}if(Math.abs(P.pos.x-r.x)<1.3&&Math.abs(P.pos.z-r.z)<1.3&&!P.tower){const n=r.k==='baie'?3:r.k==='bois'?2:2;SV.inv[r.k]+=n;stat(r.k,n);r.g.visible=false;r.back=r.k==='baie'?150:240;SND.pick();toast(`+${n} ${NAMES[r.k]} (${SV.inv[r.k]})`)}}
+  for(const r of RES){if(r.back>0){r.back-=dt;if(r.back<=0)r.g.visible=true;continue}if(Math.abs(P.pos.x-r.x)<1.3&&Math.abs(P.pos.z-r.z)<1.3&&!P.tower){let n=r.k==='baie'?3:2;if(r.k==='bois'&&SV.eq.hache)n*=2;if(r.k==='pierre'&&SV.eq.pioche)n*=2;n=give(r.k,n);if(n<=0){if((SV.fullT=(SV.fullT||0)-dt)<=0){SV.fullT=4;toast(`Tu ne peux plus porter de ${NAMES[r.k]}. Fabrique un sac ou améliore ta base (coffre).`,'warn')}continue}stat(r.k,n);r.g.visible=false;r.back=r.k==='baie'?150:240;SND.pick();toast(`+${n} ${NAMES[r.k]} (${SV.inv[r.k]})`)}}
   const campD=updCamps(dt);
   // faim : environ 14 minutes de 100 à 0
   SV.food=Math.max(0,SV.food-dt*.12*(P.st<100&&S.input.sprint?1.6:1));
@@ -94,7 +96,7 @@ export function survTick(dt){const P=S.P;
   const c=SV.cabin,inCabin=c&&c.stage>=3&&Math.hypot(P.pos.x-c.x,P.pos.z-c.z)<3.5,nearStation=Math.hypot(P.pos.x-SITES.station.x,P.pos.z-SITES.station.z)<10;
   const cold=nightAmt()*.55+ENV.rain*.45+ENV.storm*.3+(P.zone==='montagnes'?.5+Math.max(0,(P.pos.y-30)/40):0)+(Math.hypot(P.pos.x-SITES.pond.x,P.pos.z-SITES.pond.z)<SITES.pond.r?1.2:0);
   const warm=campD<4?2.5:campD<7?1.2:0;const shelter=inCabin||nearStation;
-  SV.heat=clamp(SV.heat+dt*(shelter||warm?(warm||1.5)*2.4:-cold*.9+(cold<.15?.8:0)),0,100);
+  SV.heat=clamp(SV.heat+dt*(shelter||warm?(warm||1.5)*2.4:-cold*.9*(S.heatBuff?.4:1)+(cold<.15?.8:0)),0,100);
   if(SV.food<=0||SV.heat<=0){P.hp-=dt*1.5;if((SV.wT=(SV.wT||0)-dt)<=0){SV.wT=12;toast(SV.food<=0?'Tu as faim ! Mange des baies (B) ou repose-toi au poste.':'Tu es gelé ! Rapproche-toi d’un feu, de ta cabane ou du poste.','warn')}}
   else if(SV.heat<25&&(SV.cT=(SV.cT||0)-dt)<=0){SV.cT=20;toast('Tu commences à avoir froid…','warn')}
   if(SV.heat<25)P.st=Math.min(P.st,60+SV.heat*1.6)}
@@ -103,6 +105,6 @@ export function survHud(){$('foodB').firstChild.style.width=SV.food+'%';$('heatB
   $('inv').textContent=`Bois ${SV.inv.bois} · Pierres ${SV.inv.pierre} · Baies ${SV.inv.baie}`}
 export function survMap(g,X,Y,edge){if(SV.cabin){const[x,y]=edge(SV.cabin.x,SV.cabin.z);g.fillStyle='#c89050';g.beginPath();g.moveTo(x,y-8);g.lineTo(x+8,y);g.lineTo(x+6,y+7);g.lineTo(x-6,y+7);g.lineTo(x-8,y);g.fill()}
   for(const c of SV.camps)if(c.fuel>0){const[x,y]=edge(c.x,c.z);g.fillStyle='#ffb040';g.beginPath();g.arc(x,y,3.5,0,7);g.fill()}}
-export function survSave(){return{food:SV.food,heat:SV.heat,inv:SV.inv,cabin:SV.cabin&&{x:SV.cabin.x,z:SV.cabin.z,rot:SV.cabin.rot,stage:SV.cabin.stage},camps:SV.camps.filter(c=>c.fuel>0).map(c=>[c.x,c.z,c.fuel])}}
-export function survLoad(d){if(!d)return;SV.food=d.food??100;SV.heat=d.heat??100;Object.assign(SV.inv,d.inv||{});if(d.cabin){SV.cabin={...d.cabin};drawCabin()}for(const[x,z,f]of d.camps||[])makeCamp(x,z,f)}
+export function survSave(){return{food:SV.food,heat:SV.heat,inv:SV.inv,cabin:SV.cabin&&{x:SV.cabin.x,z:SV.cabin.z,rot:SV.cabin.rot,stage:SV.cabin.stage},camps:SV.camps.filter(c=>c.fuel>0).map(c=>[c.x,c.z,c.fuel]),base:SV.base||1,eq:SV.eq,recipes:SV.recipes,photos:SV.photos,buff:SV.buff||null}}
+export function survLoad(d){if(!d)return;SV.food=d.food??100;SV.heat=d.heat??100;Object.assign(SV.inv,d.inv||{});SV.base=d.base||1;SV.eq=d.eq||{};SV.recipes=d.recipes||[];SV.photos=d.photos||[];SV.buff=d.buff||null;if(d.cabin){SV.cabin={...d.cabin};drawCabin()}for(const[x,z,f]of d.camps||[])makeCamp(x,z,f)}
 export function survInit(){buildResources()}
