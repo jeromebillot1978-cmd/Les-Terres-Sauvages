@@ -21,6 +21,12 @@ Jeu 3D de garde forestier dans le navigateur (Three.js, sans installation).
 
 - Base évolutive en 5 niveaux, fabrication de 8 équipements et de trousses, cultures (blé, carottes, pommes de terre, maïs, tomates), élevage (œufs, lait, laine), cuisine (6 recettes dont 2 à découvrir), pêche (6 espèces dont une légendaire)
 
+- Exploration : 12 lieux (grotte des cristaux, cascade, mine abandonnée, refuge des cimes, ruines, 3 points de vue, 3 lieux secrets), pistage d’animaux rares (lynx, loup gris, cerf blanc), tente de campement, expédition des cimes, trésor mystérieux
+- Quad : carburant, usure, révision, moteur, pneus tout-terrain, phares, coffre, remorque et missions de transport
+- Météo : tempête (arbres abattus), neige (sol enneigé, froid, déplacements ralentis), brouillard (moins de visibilité), sécheresse
+- Restauration écologique : replanter les zones brûlées, décharges devenues clairières, retour de la faune et des promeneurs
+- 24 succès, conseil automatique de qualité graphique si le jeu manque de fluidité
+
 À venir : intégration Playgama.
 
 Lancer : servir le dossier avec n'importe quel serveur web statique et ouvrir `index.html`.

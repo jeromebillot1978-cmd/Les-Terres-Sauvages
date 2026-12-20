@@ -70,6 +70,7 @@ export function buildClick(k){const P=S.P,fx=P.pos.x+Math.sin(P.yaw)*2.5,fz=P.po
     if(slope>1.2||Math.hypot(cx-SITES.pond.x,cz-SITES.pond.z)<SITES.pond.r+4){toast('Le terrain est trop en pente ici. Cherche un endroit plat.','warn');return}
     pay(COST.cabane[0]);SV.cabin={x:cx,z:cz,rot:P.yaw+Math.PI,stage:1};drawCabin();SND.dig();toast('Fondations posées ! Récolte du bois pour monter les murs.','gold');S.onBuild&&S.onBuild('cabane');closeBuild()}
   else if(k==='eat'&&SV.inv.baie>0){SV.inv.baie--;SV.food=Math.min(100,SV.food+22);SND.pick();renderBuild()}
+  else if(k==='tent'){closeBuild();S.pitchTent&&S.pitchTent()}
   else if(k==='craft'){S.openCraft&&S.openCraft()}
   else if(k==='break'){closeBuild();S.digBreak&&S.digBreak()}
   else if(k==='quad'){S.bringQuad&&S.bringQuad();closeBuild()}
@@ -93,8 +94,8 @@ export function survTick(dt){const P=S.P;
   // faim : environ 14 minutes de 100 à 0
   SV.food=Math.max(0,SV.food-dt*.12*(P.st<100&&S.input.sprint?1.6:1));
   // chaleur
-  const c=SV.cabin,inCabin=c&&c.stage>=3&&Math.hypot(P.pos.x-c.x,P.pos.z-c.z)<3.5,nearStation=Math.hypot(P.pos.x-SITES.station.x,P.pos.z-SITES.station.z)<10;
-  const cold=nightAmt()*.55+ENV.rain*.45+ENV.storm*.3+(P.zone==='montagnes'?.5+Math.max(0,(P.pos.y-30)/40):0)+(Math.hypot(P.pos.x-SITES.pond.x,P.pos.z-SITES.pond.z)<SITES.pond.r?1.2:0);
+  const c=SV.cabin,inCabin=c&&c.stage>=3&&Math.hypot(P.pos.x-c.x,P.pos.z-c.z)<3.5,nearStation=Math.hypot(P.pos.x-SITES.station.x,P.pos.z-SITES.station.z)<10||(S.nearTent&&S.nearTent(P.pos.x,P.pos.z));
+  const cold=(ENV.snow||0)*1.1+nightAmt()*.55+ENV.rain*.45+ENV.storm*.3+(P.zone==='montagnes'?.5+Math.max(0,(P.pos.y-30)/40):0)+(Math.hypot(P.pos.x-SITES.pond.x,P.pos.z-SITES.pond.z)<SITES.pond.r?1.2:0);
   const warm=campD<4?2.5:campD<7?1.2:0;const shelter=inCabin||nearStation;
   SV.heat=clamp(SV.heat+dt*(shelter||warm?(warm||1.5)*2.4:-cold*.9*(S.heatBuff?.4:1)+(cold<.15?.8:0)),0,100);
   if(SV.food<=0||SV.heat<=0){P.hp-=dt*1.5;if((SV.wT=(SV.wT||0)-dt)<=0){SV.wT=12;toast(SV.food<=0?'Tu as faim ! Mange des baies (B) ou repose-toi au poste.':'Tu es gelé ! Rapproche-toi d’un feu, de ta cabane ou du poste.','warn')}}

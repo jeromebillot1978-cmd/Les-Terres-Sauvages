@@ -39,11 +39,14 @@ export function wildInit(){const rr=mulberry32(321);S.animals=ANIMALS;const qf=S
   for(let f=0;f<4;f++){const birds=[];const c={x:RR(-200,200),z:RR(-200,200),r:RR(30,70),h:RR(30,55),sp:RR(.08,.16)*(f%2?1:-1),a:RR(0,6),birds};
     for(let i=0;i<7;i++){const b=new THREE.Group();const L=new THREE.Mesh(wg,bm),Rr=new THREE.Mesh(wg,bm);Rr.scale.x=-1;b.add(L,Rr);b.userData={L,R:Rr,o:V(RR(-4,4),RR(-1.5,1.5),RR(-4,4)),ph:RR(0,6)};S.scene.add(b);birds.push(b)}FLOCKS.push(c)}}
 
+// retour de la faune quand la vallée se rétablit
+export function wildExtra(n){const rr=Math.random;for(let i=0;i<n;i++){const k=['cerf','lapin','renard','sanglier','cerf','lapin'][i%6],s=SPEC[k],[hx,hz]=spot(rr,s),home=V(hx,0,hz);const a=make(k,s,hx,hz,home);a.feed=s.zones.includes('paturages')&&k!=='renard'?nearZone(hx,hz,'paturages',90,rr):home.clone();a.rest=nearZone(hx,hz,'foret',30,rr);a.drinkAt=waterFor(a)}}
 /* ---------- bruits : course, quad, arrosage, tonnerre ---------- */
 const NOISE=[];export function noise(x,z,r,t=1.5){NOISE.push({x,z,r,t})}
 function goTo(a,p,t,then){a.state='walk';a.tgt.set(p.x+RR(-3,3),0,p.z+RR(-3,3));a.t=t;a.then=then}
 function decide(a){const s=a.s;a.then=null;
   if(a.mother&&!a.mother.rescue){a.state='walk';a.tgt.set(a.mother.pos.x+RR(-1.5,1.5),0,a.mother.pos.z+RR(-1.5,1.5));a.t=RR(1,2);return}
+  if((ENV.snow>.5||ENV.storm>.6)&&!s.farm&&s.act!=='nuit'){if(Math.hypot(a.pos.x-a.rest.x,a.pos.z-a.rest.z)>6)goTo(a,a.rest,40,'rest');else{a.state='rest';a.t=RR(15,30)}return}
   if(!awake(s)){if(Math.hypot(a.pos.x-a.rest.x,a.pos.z-a.rest.z)>6)goTo(a,a.rest,40,'sleep');else{a.state='sleep';a.t=RR(20,40)}return}
   if(a.water<.35&&a.drinkAt){goTo(a,a.drinkAt,60,'drink');return}
   if(a.energy<.3){goTo(a,a.rest,40,'rest');return}

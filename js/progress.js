@@ -38,6 +38,9 @@ const POOL=[
   {k:'fish',min:1,max:3,t:n=>`Pêcher ${n} poisson${n>1?'s':''}`,xp:25,ok:d=>d.canne},
   {k:'cook',min:1,max:2,t:n=>`Cuisiner ${n} plat${n>1?'s':''}`,xp:25,ok:d=>d.cookable},
   {k:'photo',min:2,max:4,t:n=>`Photographier ${n} animaux`,xp:12,ok:d=>d.appareil},
+  {k:'clue',min:2,max:4,t:n=>`Examiner ${n} indices de piste`,xp:15,ok:d=>d.trail},
+  {k:'view',min:1,max:1,t:()=>'Admirer un panorama depuis un point de vue',xp:40,ok:d=>d.views},
+  {k:'plantTree',min:2,max:4,t:n=>`Planter ${n} arbres`,xp:15,ok:d=>d.plants},
   {k:'tower',min:1,max:1,t:()=>'Guetter depuis une tour de guet',xp:20},
   {k:'treasure',min:1,max:1,t:()=>'Déterrer un trésor',xp:50,ok:d=>d.treasureLeft>0&&d.mission>=4},
 ];
@@ -56,7 +59,8 @@ export function journalTab(t){tab=t;renderJournal()}
 const bar=(v,c='#58c374')=>`<div class="jbar"><i style="width:${Math.round(clamp(v,0,1)*100)}%;background:${c}"></i></div>`;
 const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 function renderJournal(){document.querySelectorAll('#jTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));const J=S.jdata(),body=$('jBody');let h='';
-  if(tab==='missions'){h+=`<h3>Mission de carrière</h3>${J.mission?`<div class="jrow"><b>${esc(J.mission.t)}</b><small>${esc(J.mission.d)}</small>${J.mission.p?`<em>${esc(J.mission.p)}</em>`:''}</div>`:'<p>Toutes les missions de carrière sont terminées.</p>'}`;
+  if(S.jtabs&&S.jtabs[tab]){h=S.jtabs[tab]()}
+  else if(tab==='missions'){h+=`<h3>Mission de carrière</h3>${J.mission?`<div class="jrow"><b>${esc(J.mission.t)}</b><small>${esc(J.mission.d)}</small>${J.mission.p?`<em>${esc(J.mission.p)}</em>`:''}</div>`:'<p>Toutes les missions de carrière sont terminées.</p>'}`;
     h+=`<h3>Missions du jour</h3>`;for(const m of PR.daily?PR.daily.list:[])h+=`<div class="jrow${m.done?' ok':''}"><b>${m.done?'✓ ':''}${esc(m.t)}</b>${bar(dprog(m)/m.n)}<small>${dprog(m)}/${m.n} · récompense ${m.xp} XP, 2 bois, 1 pierre</small></div>`;
     h+=`<p class="jnote">De nouvelles missions arrivent à chaque lever du soleil.</p>`}
   else if(tab==='vallee'){const v=valley();h+=`<div class="jbig">${v.pct}%<span>${esc(v.stage[1])}</span></div>${bar(v.pct/100,'#f2c230')}<p>${esc(v.stage[2])}</p><h3>Ce qui compte</h3>`;

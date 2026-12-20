@@ -155,6 +155,8 @@ const QV={
   ours:{h:.85,L:1.9,w:.62,bh:.66,tex:'loup_dos',rep:1,col:'#b8885a',head:'#6a4630',leg:'#7a5236',neck:[.3,.25],hd:[.34,.32,.38],sn:[.22,.15],ear:[.1,.09,.4,'#4a3020'],tail:[.1,.08,1],lr:.17,hoof:'#2a1c12',legTex:true},
 };
 QV.belier={...QV.mouton,horns:'ram'};
+QV.loup={...QV.chien,h:.55,L:1.05,w:.24,bh:.28,col:'#8a8a86',head:'#7a7a76',leg:'#6a6a66',ear:[.14,.06,.9,'#4a4a48'],tail:[.45,.1,.6,'#5a5a58']};
+QV.cerfblanc={...QV.cerf,col:'#f4f2ee',head:'#ecebe6',leg:'#e8e6e0',tail:[.18,.07,.9,'#ffffff']};
 QV.renard={...QV.chien,h:.36,L:.8,w:.17,bh:.2,col:'#c8642a',head:'#c0602a',leg:'#2a1e14',ear:[.14,.06,1.2,'#2a1e14'],tail:[.45,.09,.7,'#f2ece2']};
 QV.lynx={h:.5,L:.95,w:.22,bh:.25,tex:'loup_ventre',rep:1,col:'#d0a070',head:'#b88a5a',leg:'#c89868',neck:[.2,.6],hd:[.15,.14,.16],sn:[.08,.07],ear:[.15,.05,1.3,'#2a1e14'],tail:[.15,.06,.6,'#2a1e14'],lr:.065,hoof:'#c89868',legTex:true};
 const QCACHE={};

@@ -47,16 +47,19 @@ let cur=null;
 export function npcContext(P){for(const n of NPCS){if(n.hidden)continue;if(Math.hypot(P.pos.x-n.pos.x,P.pos.z-n.pos.z)<2.6){if(n.follow)return null;return{k:'talk',n,l:`Parler à ${n.name} (E)`}}}return null}
 const has=c=>Object.entries(c).every(([k,v])=>(S.SV.inv[k]||0)>=v);
 const pay=c=>{for(const[k,v]of Object.entries(c))S.SV.inv[k]-=v};
-const NM={bois:'bois',pierre:'pierres',baie:'baies',trousse:'trousse'};
+const NM={bois:'bois',pierre:'pierres',baie:'baies',trousse:'trousse',laine:'laine',cristal:'cristal',pepite:'pépite'};
 const ct=c=>Object.entries(c).map(([k,v])=>`${v} ${NM[k]||k}`).join(' + ');
 function options(n){const o=[],I=S.SV.inv;
   if(n.kind==='vet'){const need=3-(I.trousse||0);o.push({l:need>0?`Prendre ${need} trousse${need>1?'s':''} vétérinaire${need>1?'s':''}`:'Tes trousses sont pleines (3)',ok:need>0,f(){I.trousse=3;toast('Tu as 3 trousses vétérinaires.','gold');SND.pick()}})}
   if(n.kind==='meca'){o.push({l:'Faire venir le quad ici',ok:!S.P.quad,f(){S.bringQuad&&S.bringQuad()}});
     if(S.QD&&S.QD.broken)o.push({l:'Réparer le quad en panne (gratuit)',ok:true,f(){S.QD.broken=false;toast('Marco a réparé le quad.','gold');S.onEvent&&S.onEvent('quadfix')}});
+    const Q=S.QD;if(Q){o.push({l:`Réviser le quad (usure ${Math.round(Q.wear)} %) et faire le plein — gratuit`,ok:Q.wear>1||Q.fuel<99,f(){Q.wear=0;Q.fuel=100;toast('Quad révisé et plein fait.','gold')}});
+      const U=Q.up,UP=[['moteur',U.moteur>=2?null:U.moteur?{bois:25,pierre:20,pepite:1}:{bois:15,pierre:10},`Moteur niveau ${U.moteur+1} (+10 % de vitesse)`],['pneus',U.pneus?null:{laine:3,pierre:8},'Pneus tout-terrain (neige, boue, eau)'],['phares',U.phares?null:{cristal:1,pierre:6},'Phares (rouler la nuit)'],['coffre',U.coffre?null:{bois:12},'Coffre de rangement (+30 de capacité)'],['remorque',U.remorque?null:{bois:20,pierre:6},'Remorque (missions de transport)']];
+      for(const[k,c,l]of UP)if(c)o.push({l:`${l} — ${ct(c)}`,ok:has(c),f(){pay(c);U[k]++;S.drawUpgrades&&S.drawUpgrades();toast(`Quad amélioré : ${l.split(' (')[0]} !`,'gold');SND.chime();S.onQuadUp&&S.onQuadUp(k)}})}
     const L={bois:10,pierre:8},Tk={bois:15,pierre:10};
     o.push({l:GEAR.lance?'Lance améliorée : déjà installée':`Lance améliorée (+25 % d’efficacité) — ${ct(L)}`,ok:!GEAR.lance&&has(L),f(){pay(L);GEAR.lance=1;S.applyGrade&&S.applyGrade();toast('Lance améliorée installée !','gold');SND.chime()}});
     o.push({l:GEAR.tank?'Réservoir renforcé : déjà installé':`Réservoir renforcé (+50 L) — ${ct(Tk)}`,ok:!GEAR.tank&&has(Tk),f(){pay(Tk);GEAR.tank=1;S.applyGrade&&S.applyGrade();S.P.water=S.P.waterMax;toast('Réservoir renforcé installé !','gold');SND.chime()}})}
-  if(n.kind==='marchand'){const T=[[{baie:6},{trousse:1}],[{bois:8},{pierre:4}],[{pierre:6},{bois:8}],[{bois:5,pierre:3},{baie:5}]];
+  if(n.kind==='marchand'){const T=[[{cristal:1},{trousse:2,baie:4}],[{pepite:1},{laine:3,pierre:6}],[{baie:6},{trousse:1}],[{bois:8},{pierre:4}],[{pierre:6},{bois:8}],[{bois:5,pierre:3},{baie:5}]];
     o.push({l:'Semences au hasard — 4 baies contre 3 semences',ok:has({baie:4}),f(){pay({baie:4});const k=['g_ble','g_carotte','g_patate','g_mais','g_tomate'][Math.floor(Math.random()*5)];I[k]=(I[k]||0)+3;toast(`+3 ${S.itemName(k).toLowerCase()}`,'gold');SND.pick()}});
     if(!(S.SV.recipes||[]).includes('tarte'))o.push({l:'Acheter la recette de la tarte aux baies — 8 baies',ok:has({baie:8}),f(){pay({baie:8});S.learn('tarte')}});
     for(const[a,b]of T)o.push({l:`Échanger ${ct(a)} contre ${ct(b)}`,ok:has(a),f(){pay(a);for(const[k,v]of Object.entries(b))I[k]=(I[k]||0)+v;toast('Échange conclu.','gold');SND.pick()}})}
@@ -75,6 +78,8 @@ export function closeTalk(){$('talk').classList.add('hide');if(S.state==='talk')
 export function lostHiker(){const P=S.P;for(let t=0;t<60;t++){const a=Math.random()*6.28,r=RR(90,170),x=P.pos.x+Math.cos(a)*r,z=P.pos.z+Math.sin(a)*r;if(Math.hypot(x,z)>WR-20||Math.hypot(x-SITES.station.x,z-SITES.station.z)<60)continue;
   const n=spawn('perdu','Hugo, randonneur égaré',{shirt:'#e0a020',vest:'#3a3a5a',hat:'none',hair:'#5a3a1a'},x,z,[[x,z]],[],{lost:true});
   n.onFollow=m=>{if(Math.hypot(m.pos.x-SITES.station.x,m.pos.z-SITES.station.z)<14){m.follow=false;m.hidden=true;m.v.root.visible=false;NPCS.splice(NPCS.indexOf(m),1);S.scene.remove(m.v.root);S.onEvent&&S.onEvent('hikerSaved')}};return n}return null}
+export function moreHikers(k){const s=SITES.station,T=SITES.towers;for(let i=0;i<k;i++){const r=[[SITES.farm.x-20,SITES.farm.z+30],[SITES.pastA.x,SITES.pastA.z-30],[T[2].x,T[2].z],[SITES.pond.x,SITES.pond.z+14]];
+  spawn('rando',['Chloé','Malik','Sam','Nora'][(NPCS.length+i)%4]+', promeneu'+(i%2?'r':'se'),{shirt:['#e0702a','#3a8ac8','#a83ac8'][i%3],vest:'#3a3a3a',hat:'none',hair:'#6a4a2a'},r[0][0],r[0][1],r,['La vallée est de plus en plus belle !','On a vu une harde de cerfs près des pâturages.','Merci pour tout ce travail, les gardes !'],{walker:1})}}
 export function npcMap(g,edge){for(const n of NPCS){if(n.hidden)continue;const[x,y]=edge(n.pos.x,n.pos.z);g.fillStyle=n.lost||n.follow?'#ff4a3a':'#9ad0ff';g.beginPath();g.arc(x,y,n.lost?5:3,0,7);g.fill()}}
 export function npcSave(){return{gear:GEAR}}
 export function npcLoad(d){if(d&&d.gear)Object.assign(GEAR,d.gear)}

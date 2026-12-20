@@ -51,7 +51,7 @@ function uvBox(g,w,h,d,t=2.5){const uv=g.attributes.uv;for(let i=0;i<uv.count;i+
 function uvScale(g,s){const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*s,uv.getY(i)*s);return g}
 function prism(w,h,d){const sh=new THREE.Shape();sh.moveTo(-w/2,0);sh.lineTo(w/2,0);sh.lineTo(0,h);sh.lineTo(-w/2,0);const g=new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:false});g.translate(0,0,-d/2);g.deleteAttribute('normal');g.computeVertexNormals();return uvScale(g,1/2.4)}
 const vcMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,flatShading:true});
-export const TERRAIN={uWet:{value:0}};
+export const TERRAIN={uWet:{value:0},uSnow:{value:0}};
 export const FADE_TGT={value:new THREE.Vector3()},FADE_R={value:2.8};
 export const WIND={uTime:{value:0},uWind:{value:1}};
 function fadeNear(m,dist,wind=0){m.onBeforeCompile=sh=>{sh.uniforms.uFade={value:dist};sh.uniforms.uTgt=FADE_TGT;sh.uniforms.uR=FADE_R;sh.uniforms.uTime=WIND.uTime;sh.uniforms.uWind=WIND.uWind;
@@ -137,7 +137,7 @@ function cliffs(){const g=new THREE.BoxGeometry(1,1,1,3,4,2),p=g.attributes.posi
   const mat=new THREE.MeshStandardMaterial({map:T('roche',1),normalMap:T('roche_n',1,true),roughness:.95,color:0x8a8780});const Q=S.Q,N=Math.round(260*Q.trees+60),M=new THREE.InstancedMesh(g,mat,N),m4=new THREE.Matrix4(),q=new THREE.Quaternion();let n=0;
   for(let t=0;t<N*12&&n<N;t++){const x=R(-WR,WR),z=R(-WR,-150);if(zoneAt(x,z)!=='montagnes'||Math.hypot(x,z)>WR-6)continue;const y=H(x,z),gx=H(x+2,z)-H(x-2,z),gz=H(x,z+2)-H(x,z-2),sl=Math.hypot(gx,gz)/4;if(sl<.55||blocked(x,z,4))continue;
     const s=R(3,7);q.setFromEuler(new THREE.Euler(R(-.2,.2),Math.atan2(gx,gz)+R(-.4,.4),R(-.2,.2)));m4.compose(V(x,y+s*.15,z),q,V(s*R(1,1.8),s*R(1.4,2.6),s*R(.6,1)));M.setMatrixAt(n++,m4);addCol(x,z,s*.6)}
-  M.count=n;M.castShadow=Q.shadow&&!MOBILE;M.receiveShadow=true;S.scene.add(M)}
+  M.count=n;M.castShadow=Q.shadow&&!MOBILE;M.receiveShadow=true;S.scene.add(M);S.cliffMesh=M}
 function fence(f,gateAng=null){const segs=Math.round(f.r*2*Math.PI/3);for(let i=0;i<segs;i++){const a=i/segs*6.283,a2=(i+1)/segs*6.283;const x=f.x+Math.cos(a)*f.r,z=f.z+Math.sin(a)*f.r,x2=f.x+Math.cos(a2)*f.r,z2=f.z+Math.sin(a2)*f.r;fenceSets.push({x,z,x2,z2,gate:gateAng!==null&&Math.abs(((a+a2)/2-gateAng+Math.PI*3)%(Math.PI*2)-Math.PI)<.09})}}
 function rockMound(x,z,ry,big=1,dark=false){const parts=[];for(let i=0;i<16;i++){const a=Math.PI*.17+i/15*Math.PI*1.66,r=R(4,5.5)*big,g=new THREE.IcosahedronGeometry(1,1);const s=R(1.6,3)*big;g.scale(s,s*R(.9,1.5),s);g.translate(Math.sin(a)*r,s*.6,Math.cos(a)*r-1);parts.push(g)}
 for(let i=0;i<5;i++){const g=new THREE.IcosahedronGeometry(1,1);const s=R(2.4,3.2)*big;g.scale(s,s*.8,s);g.translate(R(-3,3)*big,(5+R(0,1.5))*big,R(-5,-1)*big);parts.push(g)}
@@ -161,21 +161,21 @@ const SUN_HIGH=V(-.3,.9,.25).normalize(),SUN_LOW=V(.97,.18,0).normalize();
 
 /* ---------- environnement (jour/nuit/météo) ---------- */
 export const ENV={day:.40,nights:0,weather:'clair',rain:0,fog:0,storm:0,flash:0,label:'',night:0,fullMoon:true,wT:180,lT:8};
-const WEATHERS=[['clair',4],['brouillard',2],['pluie',2],['orage',1]];
-const WTARGET={clair:[0,0,0],brouillard:[0,1,0],pluie:[1,.3,0],orage:[1,.4,1]};
+const WEATHERS=[['clair',4],['brouillard',2],['pluie',2],['orage',1],['tempete',.7],['neige',.8]];
+const WTARGET={clair:[0,0,0,0],brouillard:[0,1,0,0],pluie:[1,.3,0,0],orage:[1,.4,1,0],tempete:[.45,.25,.75,0],neige:[0,.45,0,1]};
 let sky,hemi,key,rain,rainPos,farmLight,ranchLight,grassMats=[];
 const bell=(x,c,w)=>Math.max(0,1-Math.abs(x-c)/w);
 export function nightAmt(d=ENV.day){if(d<.4)return 0;if(d<.48)return(d-.4)/.08;if(d<.94)return 1;return 1-(d-.94)/.06}
 function sunAmt(d){return Math.max(bell(d,.44,.06),bell(d,.995,.06),bell(d,-.005,.06))}
 export function phaseLabel(){const d=ENV.day;if(d>.94||d<.06)return'Lever du soleil';if(d<.4)return'Journée';if(d<.48)return'Coucher du soleil';return ENV.fullMoon?'Nuit de pleine lune':'Nuit noire'}
-export const WEATHER_LABEL={clair:'Ciel clair',brouillard:'Brouillard',pluie:'Pluie',orage:'Orage'};
+export const WEATHER_LABEL={clair:'Ciel clair',brouillard:'Brouillard',pluie:'Pluie',orage:'Orage',tempete:'Tempête',neige:'Neige'};
 
 const cDay=new THREE.Color('#9fbbd8'),cDayH=new THREE.Color('#c9d6e0'),cSet=new THREE.Color('#c07a5a'),cNight=new THREE.Color('#131c30'),tmpC=new THREE.Color(),tmpV=V();
 export function updateEnv(dt,focus){
   const prev=ENV.day;ENV.day=(ENV.day+dt/480)%1;if(prev<.47&&ENV.day>=.47){ENV.nights++;ENV.fullMoon=ENV.nights%2===1;emit('nightfall',ENV.fullMoon)}
   ENV.wT-=dt;if(ENV.wT<=0){let tot=WEATHERS.reduce((a,w)=>a+w[1],0),r=Math.random()*tot;for(const[w,p]of WEATHERS){r-=p;if(r<=0){if(w!==ENV.weather){ENV.weather=w;emit('weather',w)}break}}ENV.wT=150+Math.random()*130}
-  const tg=WTARGET[ENV.weather];ENV.rain=lerp(ENV.rain,tg[0],dt*.25);ENV.fog=lerp(ENV.fog,tg[1],dt*.2);ENV.storm=lerp(ENV.storm,tg[2],dt*.25);
-  if(ENV.storm>.5){ENV.lT-=dt;if(ENV.lT<=0){ENV.flash=1;ENV.lT=5+Math.random()*10;setTimeout(()=>emit('thunder'),600+Math.random()*1800)}}
+  const tg=WTARGET[ENV.weather];ENV.rain=lerp(ENV.rain,tg[0],dt*.25);ENV.fog=lerp(ENV.fog,tg[1],dt*.2);ENV.storm=lerp(ENV.storm,tg[2],dt*.25);ENV.snow=lerp(ENV.snow||0,tg[3]||0,dt*.15);
+  if(ENV.storm>.5&&ENV.weather!=='tempete'){ENV.lT-=dt;if(ENV.lT<=0){ENV.flash=1;ENV.lT=5+Math.random()*10;setTimeout(()=>emit('thunder'),600+Math.random()*1800)}}
   ENV.flash=Math.max(0,ENV.flash-dt*3.5);const fl=ENV.flash>0.2&&Math.random()<.5?ENV.flash:ENV.flash*.3;
   const n=nightAmt(),s=sunAmt(ENV.day)*(1-n*.6);ENV.night=n;
   const u=sky.material.uniforms;u.uNight.value=n;u.uSun.value=s;u.uStorm.value=Math.max(ENV.storm*.8,ENV.rain*.35,ENV.fog*.3);u.uFlash.value=fl;u.uCloud.value=ENV.fullMoon?0:1;
@@ -195,14 +195,14 @@ export function updateEnv(dt,focus){
   else{key.color.set(ENV.fullMoon?'#a9bdf2':'#8090b8');hemi.color.set('#4a5f94')}
   if(mo>.05){S.scene.fog.color.lerp(new THREE.Color('#d8a886'),mo*.55);S.scene.fog.near=lerp(S.scene.fog.near,4,mo);S.scene.fog.far*=1-mo*.35}
   if(S.renderer)S.renderer.toneMappingExposure=lerp(1.12,1.45,n)+mo*.08-ENV.storm*.1;
-  WIND.uTime.value=S.time;WIND.uWind.value=.55+ENV.rain*.6+ENV.storm*1.4;
+  TERRAIN.uSnow.value=ENV.snow||0;WIND.uTime.value=S.time;WIND.uWind.value=.55+ENV.rain*.6+ENV.storm*1.4;
   ENV.wet=clamp((ENV.wet||0)+(ENV.rain>.3?dt*.05:-dt*.008),0,1);TERRAIN.uWet.value=ENV.wet*(S.Q.weatherFx?1:.6);
   WATER.sky.copy(S.scene.fog.color).lerp(new THREE.Color(n>.5?'#1a2640':'#9fb4c8'),.5);WATER.sun.copy(key.position).sub(key.target.position).normalize();WATER.sunCol.copy(key.color).multiplyScalar(key.intensity*.5);if(S.water)S.water.material.uniforms.uT.value=S.time;
   {const fo=clamp(ENV.fog*.9+ENV.morning*.7+n*.35+ENV.rain*.2,0,1)*.75;for(const c of FOGC){const u=c.userData;c.position.x=u.bx+Math.sin(S.time*.02+u.ph)*12;c.position.z=u.bz+Math.cos(S.time*.017+u.ph)*12;const cd=Math.hypot(S.camera.position.x-c.position.x,S.camera.position.z-c.position.z),near=cd<c.scale.x*.5&&Math.abs(S.camera.position.y-c.position.y)<4?.35:1;c.material.opacity=fo*near;c.material.color.copy(S.scene.fog.color).lerp(new THREE.Color(1,1,1),.25)}}
   winMat.emissiveIntensity=.2+n*1.6;for(const g of GLOWS)g.material.opacity=n*.85*(1-ENV.fog*.3);if(S.mudMesh)S.mudMesh.material.roughness=.35-ENV.wet*.3;if(farmLight){farmLight.intensity=n*16;ranchLight.intensity=n*16}
   for(const m of grassMats)if(m.userData.u)m.userData.u.uTime.value=S.time,m.userData.u.uWind.value=.6+ENV.rain*.8+ENV.storm*1.2;
   // pluie
-  rain.visible=ENV.rain>.05;if(rain.visible){rain.material.opacity=ENV.rain*.55;const p=rainPos,c=S.camera.position;for(let i=0;i<p.count;i+=2){let x=p.getX(i),y=p.getY(i)-dt*28,z=p.getZ(i);if(y<c.y-14||Math.abs(x-c.x)>32||Math.abs(z-c.z)>32){x=c.x+(Math.random()-.5)*64;z=c.z+(Math.random()-.5)*64;y=c.y+10+Math.random()*16}p.setXYZ(i,x,y,z);p.setXYZ(i+1,x+.05,y+.9,z)}p.needsUpdate=true}
+  const sn=ENV.snow||0;rain.visible=ENV.rain>.05||sn>.05;if(rain.visible){rain.material.opacity=Math.max(ENV.rain*.55,sn);rain.material.color.setRGB(.75+sn*.25,.8+sn*.2,.9+sn*.1);const p=rainPos,c=S.camera.position,fall=28*(1-sn)+2.5*sn,len=.9*(1-sn)+.22*sn;for(let i=0;i<p.count;i+=2){let x=p.getX(i)+(sn?Math.sin(S.time+i)*dt*.6:0),y=p.getY(i)-dt*fall,z=p.getZ(i);if(y<c.y-14||Math.abs(x-c.x)>32||Math.abs(z-c.z)>32){x=c.x+(Math.random()-.5)*64;z=c.z+(Math.random()-.5)*64;y=c.y+10+Math.random()*16}p.setXYZ(i,x,y,z);p.setXYZ(i+1,x+.05,y+len,z)}p.needsUpdate=true}
   ENV.label=phaseLabel();
 }
 
@@ -229,16 +229,16 @@ export function buildWorld(){
   const gm=new THREE.MeshStandardMaterial({roughness:1,color:0xffffff,normalMap:T('herbe_n',1,true),normalScale:new THREE.Vector2(1,1)});
   gm.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{tG:{value:T('herbe')},tF:{value:T('sol_foret')},tD:{value:T('chemin')},tR:{value:T('roche')},tS:{value:T('neige')},
       nG:{value:T('herbe_n',1,true)},nF:{value:T('sol_foret_n',1,true)},nD:{value:T('chemin_n',1,true)},nR:{value:T('roche_n',1,true)},nS:{value:T('neige_n',1,true)},
-      rG:{value:T('herbe_r',1,true)},rD:{value:T('chemin_r',1,true)},rR:{value:T('roche_r',1,true)},uWet:TERRAIN.uWet});
+      rG:{value:T('herbe_r',1,true)},rD:{value:T('chemin_r',1,true)},rR:{value:T('roche_r',1,true)},uWet:TERRAIN.uWet,uSnowAll:TERRAIN.uSnow});
     sh.vertexShader='attribute vec4 aW;attribute float aSnow;varying vec4 vW;varying float vSnow,vFlat;varying vec3 vWp;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvW=aW;vSnow=aSnow;vWp=position;vFlat=normal.y;');
-    sh.fragmentShader='uniform sampler2D tG,tF,tD,tR,tS,nG,nF,nD,nR,nS,rG,rD,rR;uniform float uWet;varying vec4 vW;varying float vSnow,vFlat;varying vec3 vWp;\n'+
+    sh.fragmentShader='uniform sampler2D tG,tF,tD,tR,tS,nG,nF,nD,nR,nS,rG,rD,rR;uniform float uWet,uSnowAll;varying vec4 vW;varying float vSnow,vFlat;varying vec3 vWp;\n'+
       'vec3 tx(sampler2D t,vec2 p){return mix(texture2D(t,p*.16).rgb,texture2D(t,p*.037+.31).rgb,.4);}\nvec3 tn(sampler2D t,vec2 p){return texture2D(t,p*.16).rgb;}\n'+
       sh.fragmentShader.replace('#include <map_fragment>',`vec2 q=vWp.xz;vec4 w=vW;
-        vec3 col=tx(tG,q)*w.x+tx(tF,q)*w.y+tx(tD,q)*w.z+tx(tR,q*.7)*w.w;col=mix(col,tx(tS,q),vSnow);
-        vec3 tN=tn(nG,q)*w.x+tn(nF,q)*w.y+tn(nD,q)*w.z+tn(nR,q*.7)*w.w;tN=mix(tN,tn(nS,q),vSnow);
-        float tR=texture2D(rG,q*.16).r*(w.x+w.y)+texture2D(rD,q*.16).r*w.z+texture2D(rR,q*.112).r*w.w;tR=mix(tR,.55,vSnow);
-        float pud=smoothstep(.55,.72,texture2D(rD,q*.021).r)*smoothstep(.985,.998,vFlat)*(1.-vSnow)*(w.x+w.z+w.y*.5)*uWet;
-        float wet=uWet*(1.-vSnow);col*=mix(1.,.62,wet*.85);col=mix(col,col*.35,pud);tR=mix(tR,.42,wet*.6);tR=mix(tR,.04,pud);tN=mix(tN,vec3(.5,.5,1.),pud*.9);
+        vec3 col=tx(tG,q)*w.x+tx(tF,q)*w.y+tx(tD,q)*w.z+tx(tR,q*.7)*w.w;float sn=max(vSnow,uSnowAll*smoothstep(.55,.85,vFlat)*.9);col=mix(col,tx(tS,q),sn);
+        vec3 tN=tn(nG,q)*w.x+tn(nF,q)*w.y+tn(nD,q)*w.z+tn(nR,q*.7)*w.w;tN=mix(tN,tn(nS,q),sn);
+        float tR=texture2D(rG,q*.16).r*(w.x+w.y)+texture2D(rD,q*.16).r*w.z+texture2D(rR,q*.112).r*w.w;tR=mix(tR,.55,sn);
+        float pud=smoothstep(.55,.72,texture2D(rD,q*.021).r)*smoothstep(.985,.998,vFlat)*(1.-sn)*(w.x+w.z+w.y*.5)*uWet;
+        float wet=uWet*(1.-sn);col*=mix(1.,.62,wet*.85);col=mix(col,col*.35,pud);tR=mix(tR,.42,wet*.6);tR=mix(tR,.04,pud);tN=mix(tN,vec3(.5,.5,1.),pud*.9);
         diffuseColor.rgb*=col;`).replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(tR,.03,1.);').replace('#include <normal_fragment_maps>','vec3 mapN=tN*2.-1.;mapN.xy*=normalScale*1.4;normal=normalize(tbn*mapN);')};
   gm.customProgramCacheKey=()=>'terrainPBR';
   const ground=new THREE.Mesh(tg,gm);ground.receiveShadow=true;scene.add(ground);
@@ -279,7 +279,7 @@ export function buildWorld(){
     if(zn==='foret'||zn==='montagnes'&&y<40){for(let k=0;k<3;k++)if(cnt.f<NF&&rnd()<.75){const fx=x+R(-4,4),fz=z+R(-4,4);if(pathDist(fx,fz)<3)continue;const fs=R(.7,1.5);m4.compose(V(fx,H(fx,fz)-.05,fz),q.setFromAxisAngle(V(0,1,0),rnd()*6),V(fs,fs,fs));fM.setMatrixAt(cnt.f++,m4)}
       if(cnt.b<NB&&rnd()<.25){const bx=x+R(-3,3),bz=z+R(-3,3),bs=R(.7,1.6);m4.compose(V(bx,H(bx,bz)-.1,bz),q.setFromAxisAngle(V(0,1,0),rnd()*6),V(bs,bs*R(.7,1.1),bs));bM.setMatrixAt(cnt.b,m4);col.setHSL(R(.2,.3),R(.3,.5),R(.7,1));bM.setColorAt(cnt.b++,col)}
       if(cnt.l<NL&&rnd()<.03){const lx=x+R(-5,5),lz=z+R(-5,5);m4.compose(V(lx,H(lx,lz),lz),q.setFromAxisAngle(V(0,1,0),rnd()*6),V(R(.8,1.3),1,1));lM.setMatrixAt(cnt.l++,m4);addCol(lx,lz,1)}}}
-  S.treeMeshes=[...fP,...fO];fP.forEach((m,i)=>m.count=cnt.p[i]);fO.forEach((m,i)=>m.count=cnt.o[i]);tP.count=cnt.t;dM.count=cnt.d;lM.count=cnt.l;fM.count=cnt.f;bM.count=cnt.b;
+  S.treeMeshes=[...fP,...fO];S.treeAll=[...fP,...fO,tP,dM,bM,fM];fP.forEach((m,i)=>m.count=cnt.p[i]);fO.forEach((m,i)=>m.count=cnt.o[i]);tP.count=cnt.t;dM.count=cnt.d;lM.count=cnt.l;fM.count=cnt.f;bM.count=cnt.b;
   for(const m of[...fP,...fO,tP,dM,lM]){m.castShadow=Q.shadow&&!MOBILE;m.receiveShadow=true;scene.add(m)}fM.receiveShadow=bM.receiveShadow=true;scene.add(fM,bM);
   // rochers
   {const N=320,M=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),rockMat,N);let n=0;for(let t=0;t<N*5&&n<N;t++){const a=rnd()*6.283,r=Math.sqrt(rnd())*WR,x=Math.cos(a)*r,z=Math.sin(a)*r;if(blocked(x,z,5))continue;const zn=zoneAt(x,z),s=(zn==='montagnes'?R(1,5):rnd()<.15?R(1.8,3.6):R(.4,1.3));q.setFromEuler(new THREE.Euler(R(-.3,.3),rnd()*6,R(-.3,.3)));m4.compose(V(x,H(x,z)-s*.3,z),q,V(s,s*R(.6,1),s));M.setMatrixAt(n++,m4);if(s>1)addCol(x,z,s*.85)}M.count=n;M.castShadow=Q.shadow;M.receiveShadow=true;scene.add(M)}

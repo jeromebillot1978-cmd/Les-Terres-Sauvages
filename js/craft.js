@@ -8,11 +8,12 @@ const $=id=>document.getElementById(id);
 export const ITEMS={bois:'Bois',pierre:'Pierres',baie:'Baies',trousse:'Trousses vétérinaires',laine:'Laine',oeuf:'Œufs',lait:'Lait',
   ble:'Blé',carotte:'Carottes',patate:'Pommes de terre',mais:'Maïs',tomate:'Tomates',
   g_ble:'Graines de blé',g_carotte:'Graines de carottes',g_patate:'Plants de pommes de terre',g_mais:'Graines de maïs',g_tomate:'Graines de tomates',
+  cristal:'Cristaux bleus',pepite:'Pépites d’or',plant:'Plants d’arbres',
   perche:'Perches',gardon:'Gardons',truite:'Truites',carpe:'Carpes',brochet:'Brochets',carpeor:'Carpe dorée',
   pain:'Pain',soupe:'Soupe',omelette:'Omelette',grille:'Poisson grillé',ragout:'Ragoût',tarte:'Tarte aux baies'};
 export const FISH=['perche','gardon','truite','carpe','brochet','carpeor'];
 const MATS=['bois','pierre','baie'];
-export function cap(){const SV=S.SV;return 30+(SV.eq.sac?50:0)+((SV.base||0)>=2?50:0)}
+export function cap(){const SV=S.SV;return 30+(SV.eq.sac?50:0)+((SV.base||0)>=2?50:0)+(S.QD&&S.QD.up.coffre?30:0)}
 // ajoute en respectant la capacité pour les matériaux ; renvoie la quantité réellement ajoutée
 export function give(k,n){const I=S.SV.inv;if(MATS.includes(k)){const room=Math.max(0,cap()-(I[k]||0));n=Math.min(n,room)}I[k]=(I[k]||0)+n;return n}
 const fmt=c=>Object.entries(c).map(([k,v])=>`${v} ${(ITEMS[k]||k).toLowerCase()}`).join(', ');
@@ -24,13 +25,14 @@ export const EQUIP=[
   {k:'hache',name:'Hache',cost:{bois:6,pierre:4},grade:0,desc:'Double le bois récolté, dégage les arbres tombés plus vite.'},
   {k:'canne',name:'Canne à pêche',cost:{bois:5,laine:1},grade:0,desc:'Permet de pêcher au bord de la mare (E au bord de l’eau).',alt:{bois:8}},
   {k:'gourde',name:'Gourde',cost:{bois:2,pierre:2},grade:0,desc:'L’endurance remonte 40 % plus vite.'},
+  {k:'tente',name:'Tente de campement',cost:{laine:6,bois:6},grade:1,desc:'Un campement temporaire où tu veux (menu B) : abri chaud, repos, sauvegarde.'},
   {k:'pioche',name:'Pioche',cost:{bois:6,pierre:8},grade:1,desc:'Double les pierres récoltées.'},
   {k:'sac',name:'Sac à dos',cost:{laine:4,bois:4},grade:1,desc:'+50 de capacité pour le bois, les pierres et les baies.',workshop:1},
   {k:'lampe',name:'Lampe torche',cost:{bois:3,pierre:3,laine:1},grade:1,desc:'Éclaire devant toi la nuit (touche L ou bouton Lampe).',workshop:1},
   {k:'jumelles',name:'Jumelles',cost:{pierre:10,bois:4},grade:2,desc:'Zoom (touche V ou bouton) : observe la faune et repère les fumées de loin.',workshop:1},
   {k:'appareil',name:'Appareil photo',cost:{pierre:12,bois:6,lait:1},grade:2,desc:'Photographie les animaux (touche X ou bouton) : XP pour chaque espèce.',workshop:1},
 ];
-const KITR={baie:3,bois:1};
+const KITR={baie:3,bois:1},PLANTR={baie:2,bois:1};
 /* ---------- cuisine ---------- */
 export const RECIPES=[
   {k:'pain',cost:{ble:3},food:45,start:1},
@@ -58,6 +60,7 @@ function renderCraft(){document.querySelectorAll('#cTabs button').forEach(b=>b.c
   if(tab==='fab'){h+=`<p class="jnote">Atelier : ${atWorkshop()?'oui, tu es à ton atelier':'non — certains objets demandent l’atelier de ta base (niveau 3)'} · Capacité : ${cap()} par matériau</p>`;
     for(const e of EQUIP){const own=SV.eq[e.k],lock=g<e.grade,ws=e.workshop&&!atWorkshop(),c=!has(e.cost)&&e.alt&&has(e.alt)?e.alt:e.cost;
       h+=row(`${own?'✓ ':''}${e.name}`,`${e.desc}<br>${own?'Déjà fabriqué.':lock?`Grade requis : ${S.gradeName(e.grade)}.`:ws?'Nécessite l’atelier.':'Coût : '+fmt(c)+(e.alt?` (ou ${fmt(e.alt)})`:'')}`,own?'Possédé':'Fabriquer',!own&&!lock&&!ws&&has(c),'eq:'+e.k)}
+    h+=row('Plants d’arbres (×2)',`Pour replanter les zones brûlées. Coût : ${fmt(PLANTR)}. Tu en as ${I.plant||0}.`,'Fabriquer',has(PLANTR),'plant');
     h+=row('Trousse vétérinaire',`Pour soigner un animal. Coût : ${fmt(KITR)}. Tu en as ${I.trousse||0}.`,'Fabriquer',has(KITR),'kit')}
   else if(tab==='cuisine'){const ok=canCook();h+=`<p class="jnote">${ok?'Tu peux cuisiner ici.':'Pour cuisiner : approche-toi d’un feu de camp allumé, ou de ta cabane avec cheminée (niveau 2).'}</p>`;
     for(const r of RECIPES){const known=r.start||SV.recipes.includes(r.k);if(!known){h+=row('??? Recette inconnue','Les fermiers et la marchande connaissent des recettes.','—',false,'x');continue}
@@ -68,6 +71,7 @@ function renderCraft(){document.querySelectorAll('#cTabs button').forEach(b=>b.c
   $('cBody').innerHTML=h}
 export function craftClick(d){const SV=S.SV,I=SV.inv;
   if(d.startsWith('eq:')){const e=EQUIP.find(x=>x.k===d.slice(3)),c=!has(e.cost)&&e.alt&&has(e.alt)?e.alt:e.cost;if(!has(c))return;pay(c);SV.eq[e.k]=1;toast(`${e.name} fabriqué${e.k==='hache'||e.k==='sac'||e.k==='appareil'?'':'e'} !`,'gold');SND.chime();stat('craft');S.onCraft&&S.onCraft(e.k)}
+  else if(d==='plant'){if(!has(PLANTR))return;pay(PLANTR);I.plant=(I.plant||0)+2;SND.pick();stat('craft')}
   else if(d==='kit'){if(!has(KITR))return;pay(KITR);I.trousse=(I.trousse||0)+1;SND.pick();stat('craft')}
   else if(d.startsWith('cook:')){const r=RECIPES.find(x=>x.k===d.slice(5));if(!rHas(r)||!canCook())return;for(const[k,v]of Object.entries(r.cost)){if(k==='fish'){for(let i=0;i<v;i++)payFish()}else I[k]-=v}I[r.k]=(I[r.k]||0)+1;SND.crackle();stat('cook');toast(`${ITEMS[r.k]} prêt !`)}
   else if(d.startsWith('eat:')){const k=d.slice(4);if(!(I[k]>0))return;I[k]--;if(k==='baie')SV.food=Math.min(100,SV.food+22);else{const r=RECIPES.find(x=>x.k===k);SV.food=Math.min(100,SV.food+r.food);if(r.heat)SV.heat=Math.min(100,SV.heat+r.heat);if(r.buff){SV.buff={k:r.buff[0],t:r.buff[1]};toast(`Bonus : ${BUFFN[r.buff[0]]} (${Math.round(r.buff[1]/60)} min)`,'gold')}}SND.pick()}

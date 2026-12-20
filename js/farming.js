@@ -42,7 +42,7 @@ let lastDay=null;
 export function farmingTick(dt){setup();const P=S.P,rain=ENV.rain>.3,fwd=S.camFwd();
   for(const p of FM.plots){if(rain)p.water=1;else p.water=Math.max(0,p.water-dt/(p.crop&&CROPS[p.crop].thirsty?120:200));
     if(P.spray&&Math.hypot(p.x-P.pos.x,p.z-P.pos.z)<7){const dx=p.x-P.pos.x,dz=p.z-P.pos.z,d=Math.hypot(dx,dz)||1;if((dx*fwd.x+dz*fwd.z)/d>.6)p.water=1}
-    if(p.crop&&p.gr<1&&p.water>0){const c=CROPS[p.crop];let m=1;if(c.likes==='pluie')m=rain?1.3:1;if(c.likes==='clair')m=ENV.weather==='clair'?1.3:rain?.8:1;if(p.crop==='tomate'&&nightAmt()>.5)m*=.6;if((S.G?.dry||0)>.7)m*=.7;p.gr=Math.min(1,p.gr+dt*m/c.time);if(p.gr>=1)toast(`${c.name} prêt${p.crop==='mais'||p.crop==='ble'?'':'es'} à récolter !`,'gold')}
+    if(p.crop&&p.gr<1&&p.water>0){const c=CROPS[p.crop];let m=1;if(c.likes==='pluie')m=rain?1.3:1;if(c.likes==='clair')m=ENV.weather==='clair'?1.3:rain?.8:1;if(p.crop==='tomate'&&nightAmt()>.5)m*=.6;if((S.G?.dry||0)>.7)m*=.7;m*=1-(ENV.snow||0)*.9;p.gr=Math.min(1,p.gr+dt*m/c.time);if(p.gr>=1)toast(`${c.name} prêt${p.crop==='mais'||p.crop==='ble'?'':'es'} à récolter !`,'gold')}
     const v=p.vis;if(!v||v.gr!==Math.round(p.gr*10)||v.wet!==(p.water>0)||v.crop!==p.crop)plotMesh(p)}
   const d=ENV.day;if(lastDay!=null&&d<lastDay){for(const[id,f]of Object.entries(FM.feeders)){if(f.fed){f.stock+=STOCK[id][1];f.fed=false}}}lastDay=d;
   for(const f of Object.values(FM.feeders)){if(f.fill){f.fill.visible=f.stock>0;f.food.visible=f.fed}}}

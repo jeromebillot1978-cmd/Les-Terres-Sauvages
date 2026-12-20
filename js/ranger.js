@@ -12,7 +12,7 @@ function limb(parent,x,y,z,r1,l1,r2,l2,m1,m2,endGeo,endMat,endOff){
   const a=new THREE.Group();a.position.set(x,y,z);parent.add(a);part(cap(r1,l1),m1,0,-(l1/2+r1*.6),0,a);
   const b=new THREE.Group();b.position.set(0,-(l1+r1*1.2),0);a.add(b);part(cap(r2,l2),m2,0,-(l2/2+r2*.6),0,b);
   if(endGeo)part(endGeo,endMat,endOff[0],endOff[1]-(l2+r2*1.2),endOff[2],b);return{a,b}}
-const PAL={};function palette(o){const k=JSON.stringify(o);if(PAL[k])return PAL[k];const m={...BASE};for(const n of['skin','shirt','vest','pants','hat','hair'])if(o[n])m[n]=M(o[n],n==='skin'?.7:.85);return PAL[k]=m}
+const PAL={};function palette(o){const k=JSON.stringify(o);if(PAL[k])return PAL[k];const m={...BASE};for(const n of['skin','shirt','vest','pants','hat','hair'])if(o[n]&&o[n]!=='none')m[n]=M(o[n],n==='skin'?.7:.85);return PAL[k]=m}
 // o : couleurs (skin, shirt, vest, pants, hat, hair), tank:false pour un PNJ sans réservoir, hat:'none' sans chapeau
 export function buildRanger(o={}){const MAT=palette(o);
   const root=new THREE.Group(),hips=new THREE.Group();hips.position.y=.96;root.add(hips);
@@ -68,7 +68,7 @@ export function updatePlayer(dt,inp){const P=S.P;let spd=0;
   let mx=inp.mx,mz=inp.mz;const ml=Math.hypot(mx,mz);if(ml>1){mx/=ml;mz/=ml}
   const fwdX=-Math.sin(camYaw),fwdZ=-Math.cos(camYaw),rgX=-fwdZ,rgZ=fwdX;let dx=fwdX*mz+rgX*mx,dz=fwdZ*mz+rgZ*mx;
   const pond=SITES.pond,inPond=Math.hypot(P.pos.x-pond.x,P.pos.z-pond.z)<pond.r;
-  const sprint=inp.sprint&&P.st>5&&ml>.1&&!P.spray;let tgt=(sprint?7.2:inp.walk?1.8:3.6)*Math.min(1,ml);if(inPond)tgt*=.55;if(P.spray)tgt*=.45;if(dig||P.hp<=0)tgt=0;
+  const sprint=inp.sprint&&P.st>5&&ml>.1&&!P.spray;let tgt=(sprint?7.2:inp.walk?1.8:3.6)*Math.min(1,ml);if(inPond)tgt*=.55;tgt*=1-(ENV.snow||0)*.25;if(P.spray)tgt*=.45;if(dig||P.hp<=0)tgt=0;
   if(sprint)P.st=Math.max(0,P.st-dt*16);else P.st=Math.min(100,P.st+dt*(ml>.1?9:18)*(S.staMult||1));
   const desired=V(dx,0,dz).normalize().multiplyScalar(tgt);const acc=P.air?2.5:12;P.vel.x=damp(P.vel.x,desired.x,acc,dt);P.vel.z=damp(P.vel.z,desired.z,acc,dt);
   spd=Math.hypot(P.vel.x,P.vel.z);

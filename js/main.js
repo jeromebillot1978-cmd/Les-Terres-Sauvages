@@ -70,8 +70,10 @@ addEventListener('pagehide',()=>{if(S.state==='play'||S.state==='pause')save()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause(true);setMuted(true)}else setMuted(false)});
 
 /* ---------- boucle ---------- */
-let last=performance.now(),saveT=30;
-function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/1000);last=now;S.time+=dt;
+let last=performance.now(),saveT=30,fpsN=0,fpsT=0,fpsWarn=false;
+function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000;let dt=Math.min(.05,raw);last=now;S.time+=dt;
+  // surveillance de la fluidité : conseil de qualité si le jeu rame durablement
+  if(S.state==='play'&&!fpsWarn){fpsN++;fpsT+=raw;if(fpsT>12){const fps=fpsN/fpsT;fpsN=0;fpsT=0;if(fps<22&&S.qName!=='mobile'){fpsWarn=true;toast(`Le jeu manque de fluidité (${Math.round(fps)} images/s). Dans la pause (II), choisis une qualité plus légère.`,'warn')}}}
   if(S.state==='play'){readKeys();const spd=stepPlayer(dt,inp);inp.act.clear();updateEnv(dt,S.P.pos);updFx(dt);tickGame(dt);hud(dt);ambience(ENV.rain,ENV.storm);updateCamera(dt,spd);if((saveT-=dt)<=0){saveT=30;save()}}
   else if(S.state==='title'||S.state==='pause'||S.state==='build'||S.state==='journal'||S.state==='talk'||S.state==='craft'){updateEnv(S.state==='title'?dt:0,S.P.pos);if(S.state==='title'){const t=SITES.towers[0];S.camera.position.set(S.P.pos.x+Math.sin(S.time*.05)*16,S.P.pos.y+6,S.P.pos.z+Math.cos(S.time*.05)*16);S.camera.lookAt(S.P.pos.x,S.P.pos.y+2,S.P.pos.z)}}
   renderer.render(S.scene,S.camera)}
