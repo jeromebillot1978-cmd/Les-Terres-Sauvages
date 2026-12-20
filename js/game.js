@@ -1,5 +1,7 @@
 // Les Terres Sauvages — garde forestier : feux, tours de guet, déchets, trésors, missions, sauvegarde, interface.
 import {THREE,S,on,toast,clamp,V,RR,d2,mulberry32,lerp} from './core.js';
+import {tr} from './i18n.js';
+import {sget,sset,sdel,showAd} from './platform.js';
 import {H,SITES,ENV,WR,zoneAt,pathDist,addCol,T,WEATHER_LABEL,ZONES,phaseLabel,nightAmt} from './world.js';
 import {SND,burst,shake,dotTex} from './fx.js';
 import {nozzleWorld,camForward,setCamYaw,updatePlayer} from './ranger.js';
@@ -45,7 +47,7 @@ function buildStation(){const st=SITES.station,y=H(st.x,st.z),g=new THREE.Group(
   for(const sx of[-2.4,2.4]){const w=mesh(new THREE.BoxGeometry(1.2,.9,.08),new THREE.MeshStandardMaterial({color:0xffd590,emissive:0xffa040,emissiveIntensity:.4}),sx,2.2,2.72,g);w.castShadow=false;S.stationWin=(S.stationWin||[]).concat(w.material)}
   // porche, panneau, mât
   for(const sx of[-1.6,1.6])mesh(new THREE.CylinderGeometry(.08,.08,2.6,8),W,sx,1.5,3.9,g);mesh(new THREE.BoxGeometry(4,.15,1.8),W,0,2.85,3.6,g);
-  const sign=ctex(256,96,(c)=>{c.fillStyle='#3d2a18';c.fillRect(0,0,256,96);c.strokeStyle='#d9b86a';c.lineWidth=4;c.strokeRect(5,5,246,86);c.fillStyle='#f1dfae';c.font='bold 26px Georgia';c.textAlign='center';c.fillText('POSTE DE GARDE',128,44);c.font='18px Georgia';c.fillText('Les Terres Sauvages',128,74)});
+  const sign=ctex(256,96,(c)=>{c.fillStyle='#3d2a18';c.fillRect(0,0,256,96);c.strokeStyle='#d9b86a';c.lineWidth=4;c.strokeRect(5,5,246,86);c.fillStyle='#f1dfae';c.font='bold 26px Georgia';c.textAlign='center';c.fillText(tr('POSTE DE GARDE'),128,44);c.font='18px Georgia';c.fillText('Les Terres Sauvages',128,74)});
   mesh(new THREE.BoxGeometry(2.4,.9,.06),new THREE.MeshStandardMaterial({map:sign,roughness:.8}),0,3.4,4.52,g);
   mesh(new THREE.CylinderGeometry(.06,.08,8,8),new THREE.MeshStandardMaterial({color:0xcfd4d8,metalness:.6,roughness:.4}),-4.8,4,3.2,g);
   const flag=mesh(new THREE.PlaneGeometry(1.4,.9,6,1),new THREE.MeshStandardMaterial({color:0x2f6a3a,side:THREE.DoubleSide,roughness:.8}),-4.1,7.4,3.2,g);S.flag=flag;
@@ -193,7 +195,7 @@ function startMission(i){G.mission=i;const m=MISSIONS[i];if(!m)return;G.base=cnt
 function progress(m){if(m.prog)return{ok:m.done(),txt:m.prog()};if(!m.goal)return null;const c=cnt(),out=[];let ok=true;const L={places:'lieux',trail:'pistes',plantTree:'arbres plantés',quadUp:'améliorations',harvest:'récoltes',feed:'animaux nourris',fish:'poissons',craft:'objets fabriqués',cook:'plats',fires:'feux',litter:'déchets',found:'trésors',farms:'fermes',species:'espèces'};for(const k in m.goal){const v=m.abs?c[k]:c[k]-(G.base[k]||0);if(v<m.goal[k])ok=false;out.push(`${L[k]} ${Math.min(v,m.goal[k])}/${m.goal[k]}`)}return{ok,txt:out.join(' · ')}}
 function renderMission(){const m=MISSIONS[G.mission];if(!m)return;$('mT').textContent=m.t;$('mD').textContent=m.d;const p=progress(m);$('mP').textContent=p?p.txt:''}
 let mPending=false;
-function checkMission(){const m=MISSIONS[G.mission];if(!m||mPending)return;const p=progress(m);if(m.done?m.done():p&&p.ok){addRep(m.rep,`Mission accomplie : ${m.t}.`);SND.chime();if(G.mission<MISSIONS.length-1){mPending=true;setTimeout(()=>{mPending=false;startMission(G.mission+1)},1800)}else G.mission++}else if(p)$('mP').textContent=p.txt}
+function checkMission(){const m=MISSIONS[G.mission];if(!m||mPending)return;const p=progress(m);if(m.done?m.done():p&&p.ok){addRep(m.rep,`Mission accomplie : ${m.t}.`);save();SND.chime();if(G.mission<MISSIONS.length-1){mPending=true;setTimeout(()=>{mPending=false;startMission(G.mission+1)},1800)}else G.mission++}else if(p)$('mP').textContent=p.txt}
 function nextHint(){const t=TREASURES.find(t=>!G.found.includes(t.id)&&t.id>G.hint)||TREASURES.find(t=>!G.found.includes(t.id));G.hint=t?t.id:-1;if(t)toast(`Nouvel indice sur la carte ${dirTo(t.hx,t.hz)}.`,'gold')}
 
 /* ---------- interactions ---------- */
@@ -239,10 +241,10 @@ function updInteract(dt){const P=S.P;ctx=context();const pr=$('prompt');if(ctx&&
   if(lvl&&G.mission>=4){beepT-=dt;if(beepT<=0){beepT=clamp(best/14,.12,2.2);SND.beep(lvl==='brûlant'?1500:lvl==='chaud'?1200:900)}}}
 
 /* ---------- sauvegarde ---------- */
-export function save(){if(!S.P)return;try{localStorage.setItem(SAVE,JSON.stringify({v:1,rep:G.rep,firesOut:G.firesOut,litterN:G.litterN,found:G.found,picked:G.picked,mission:G.mission,base:G.base,flags:G.flags,forest:G.forest,hint:G.hint,day:ENV.day,hp:S.P.hp,water:S.P.water,pos:[S.P.pos.x,S.P.pos.z],surv:survSave(),farms:farmSave(),quad:quadSave(),wild:wildSave(),prog:progressSave(),npc:npcSave(),farming:farmingSave(),explore:exploreSave(),restore:restoreSave(),ach:achSave(),exp:G.exp||0,fish:fishSave(),burnt:G.burnt||[],breaks:G.breaks||[],dry:G.dry||0,v:3}))}catch(e){}}
-export function hasSave(){try{return!!localStorage.getItem(SAVE)}catch(e){return false}}
-export function wipeSave(){try{localStorage.removeItem(SAVE)}catch(e){}}
-export function loadSave(){let d=null;try{d=JSON.parse(localStorage.getItem(SAVE))}catch(e){}if(!d)return false;
+export function save(){if(!S.P)return;try{sset(SAVE,JSON.stringify({v:1,rep:G.rep,firesOut:G.firesOut,litterN:G.litterN,found:G.found,picked:G.picked,mission:G.mission,base:G.base,flags:G.flags,forest:G.forest,hint:G.hint,day:ENV.day,hp:S.P.hp,water:S.P.water,pos:[S.P.pos.x,S.P.pos.z],surv:survSave(),farms:farmSave(),quad:quadSave(),wild:wildSave(),prog:progressSave(),npc:npcSave(),farming:farmingSave(),explore:exploreSave(),restore:restoreSave(),ach:achSave(),exp:G.exp||0,fish:fishSave(),burnt:G.burnt||[],breaks:G.breaks||[],dry:G.dry||0,v:3}))}catch(e){}}
+export function hasSave(){return!!sget(SAVE)}
+export function wipeSave(){sdel(SAVE)}
+export function loadSave(){let d=null;try{d=JSON.parse(sget(SAVE))}catch(e){}if(!d)return false;
   Object.assign(G,{rep:d.rep||0,firesOut:d.firesOut||0,litterN:d.litterN||0,found:d.found||[],picked:d.picked||[],mission:Math.min(d.mission||0,MISSIONS.length-1),base:d.base||{},flags:d.flags||{},forest:d.forest??100,hint:d.hint??-1});
   for(const l of LITTER)if(G.picked.includes(l.id))S.scene.remove(l.g);for(const t of TREASURES)if(G.found.includes(t.id))S.scene.remove(t.g);
   survLoad(d.surv);farmLoad(d.farms);quadLoad(d.quad);wildLoad(d.wild);progressLoad(d.prog);npcLoad(d.npc);farmingLoad(d.farming);exploreLoad(d.explore);restoreLoad(d.restore);achLoad(d.ach);G.exp=d.exp||0;fishLoad(d.fish);drawBase();G.dry=d.dry||0;for(const[x,z,r,id]of d.burnt||[]){const b={x,z,r,id};BURNT.push(b);applyBurnt(b)}G.burnt=d.burnt||[];for(const[x,z,yaw]of d.breaks||[]){const b={x,z,yaw};BREAKS.push(b);drawBreak(b)}G.breaks=d.breaks||[];if(d.day!=null)ENV.day=d.day;const P=S.P;P.hp=Math.max(40,d.hp||100);P.water=d.water??100;if(d.pos){P.pos.set(d.pos[0],H(d.pos[0],d.pos[1]),d.pos[1])}return true}
@@ -267,7 +269,7 @@ function vdata(){const fp=farmProgress(),live=FIRES.filter(f=>f.alive).length;re
   litterLeft:LITTER.length-G.litterN,firesOn:G.mission>=3,farmLeft:fp.total-fp.done,quad:!!G.flags.quad,treasureLeft:TREASURES.length-G.found.length,mission:G.mission}}
 function jdata(){const m=MISSIONS[G.mission],p=m&&progress(m);return{mission:m&&{t:m.t,d:m.d,p:p&&p.txt},xp:G.rep,fires:G.firesOut,litter:G.litterN,found:G.found.length,farms:farmsRestored(),fauna:wildList(),inv:SV.inv,items:ITEMS,eq:EQUIP.filter(e=>SV.eq[e.k]).map(e=>e.name),fish:fishList(),photos:SV.photos.length,base:BASE_LV[SV.cabin&&SV.cabin.stage>=3?(SV.base||1):0],rescued:WL.rescued,water:S.P.water,waterMax:S.P.waterMax||100,treasures:TREASURES.filter(t=>G.found.includes(t.id)).map(t=>t.name)}}
 export function stepPlayer(dt,inp){return S.P.quad?updateQuad(dt,inp,addRep):updatePlayer(dt,inp)}
-export function initGame(){S.SV=SV;buildStation();SITES.towers.forEach(buildTower);buildLitter();MISSIONS[MISSIONS.length-1].goal.litter=LITTER.length;buildTreasures();initSpray();survInit();farmInit();quadInit();wildInit();craftInit();npcInit();progressInit(G);S.G=G;S.grade=()=>grade();S.gradeName=i=>GRADES[i][1];S.camFwd=camForward;S.openCraft=()=>openCraft();exploreInit();S.wildExtra=wildExtra;S.moreHikers=moreHikers;S.save=save;S.drawUpgrades=drawUpgrades;S.burntZones=()=>BURNT;S.unburn=unburn;S.valleyPct=()=>valley().pct;S.adata=adata;
+export function initGame(){S.SV=SV;S.ad=showAd;buildStation();SITES.towers.forEach(buildTower);buildLitter();MISSIONS[MISSIONS.length-1].goal.litter=LITTER.length;buildTreasures();initSpray();survInit();farmInit();quadInit();wildInit();craftInit();npcInit();progressInit(G);S.G=G;S.grade=()=>grade();S.gradeName=i=>GRADES[i][1];S.camFwd=camForward;S.openCraft=()=>openCraft();exploreInit();S.wildExtra=wildExtra;S.moreHikers=moreHikers;S.save=save;S.drawUpgrades=drawUpgrades;S.burntZones=()=>BURNT;S.unburn=unburn;S.valleyPct=()=>valley().pct;S.adata=adata;
   S.revealAll=t=>{G.reveal=t;for(const f of FIRES)if(f.alive)f.known=true};S.dumpClean=i=>{const[dx,dz]=S.dumps[i],L=LITTER.filter(l=>Math.hypot(l.x-dx,l.z-dz)<9);return L.length>0&&L.every(l=>G.picked.includes(l.id))};
   S.jtabs={explo:jExplo,succes:jSucces};S.learn=learn;S.itemName=k=>ITEMS[k]||k;S.onBuild2=null;S.gear=GEAR;S.applyGrade=applyGrade;S.addXp=addXp;S.digBreak=digBreak;S.noise=noise;
   S.onRescue=(msg,xp)=>{addXp(xp,msg);save()};S.onEvent=(k,n)=>{if(k==='lostRequest'){if(activeRescues().some(a=>a.rescue==='lost'))return false;return!!startRescue('lost')}if(k==='hikerSaved'){toast('Le randonneur est sain et sauf au poste. Merci !','gold')}return true};
@@ -286,7 +288,7 @@ export function tickGame(dt){const P=S.P;
   if(G.exp&&!G.flags.expDone&&expSteps().slice(0,4).every(Boolean)&&S.stationDoor&&Math.hypot(P.pos.x-S.stationDoor.x,P.pos.z-S.stationDoor.z)<6)G.flags.expDone=true;
   if(S.garage&&QD.broken&&!P.quad&&Math.hypot(QD.pos.x-S.garage.x,QD.pos.z-S.garage.z)<5){QD.broken=false;toast('Le quad est réparé au garage.','gold')}if(G.reveal>0)G.reveal-=dt;
   P.hp=Math.min(100,P.hp+dt*(P.spray?0:1.2));if(S.hurtT>0)S.hurtT-=dt;
-  if(P.hp<=0){P.hp=70;P.water=P.waterMax||100;P.tower=null;const st=SITES.station;P.pos.set(st.x+4,H(st.x+4,st.z+6),st.z+6);addRep(-15);toast('Tu t’es évanoui dans la fumée… Les secours t’ont ramené au poste. (-15 réputation)','warn')}
+  if(P.hp<=0){P.hp=70;P.water=P.waterMax||100;P.tower=null;const st=SITES.station;P.pos.set(st.x+4,H(st.x+4,st.z+6),st.z+6);showAd('faint');addRep(-15);toast('Tu t’es évanoui dans la fumée… Les secours t’ont ramené au poste. (-15 réputation)','warn')}
   if(S.flag)S.flag.rotation.y=Math.sin(S.time*2)*.25;if(S.stationWin)for(const m of S.stationWin)m.emissiveIntensity=.3+ENV.night*1.8;
   checkMission()}
 

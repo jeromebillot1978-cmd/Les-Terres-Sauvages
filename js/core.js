@@ -1,8 +1,11 @@
 // Noyau : outils mathématiques, bruit, état partagé, qualité graphique, bus d'événements.
 import * as THREE from 'three';
+import {sget,sset} from './platform.js';
 export {THREE};
 
-export const MOBILE = matchMedia('(pointer:coarse)').matches || ('ontouchstart' in window);
+// type d'appareil donné par la plateforme (Bridge) ; sinon détection du navigateur
+const DT=(()=>{try{return window.bridge&&window.bridge.device?window.bridge.device.type:null}catch(e){return null}})();
+export const MOBILE = DT ? (DT==='mobile'||DT==='tablet') : (matchMedia('(pointer:coarse)').matches || ('ontouchstart' in window));
 
 export function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 export const rnd = mulberry32(4242);            // aléatoire déterministe (monde)
@@ -44,8 +47,8 @@ export const S={
   alarm:{ferme:0,paturages:0,elevage:0},lastSeen:{},
   ui:{},input:null,
 };
-export function loadQuality(){let q=null;try{q=localStorage.getItem('ts_quality')}catch(e){}if(OLD[q])q=OLD[q];if(!QUALITY_PRESETS[q])q=detectQuality();S.qName=q;S.Q=QUALITY_PRESETS[q]}
-export function saveQuality(q){try{localStorage.setItem('ts_quality',q)}catch(e){}}
+export function loadQuality(){let q=sget('ts_quality');if(OLD[q])q=OLD[q];if(!QUALITY_PRESETS[q])q=detectQuality();S.qName=q;S.Q=QUALITY_PRESETS[q]}
+export function saveQuality(q){sset('ts_quality',q)}
 
 // Bus d'événements (missions, défis, sons…)
 const subs={};

@@ -1,7 +1,8 @@
 // Les Terres Sauvages — démarrage, commandes (clavier/souris + tactile), boucle de jeu.
+import {PF,onPlatform,loadingProgress,gameReady,showAd} from './platform.js';
 import {THREE,S,MOBILE,loadQuality,saveQuality,QUALITY,toast,on,emit} from './core.js';
 import {buildWorld,updateEnv,ENV,SITES} from './world.js';
-import {initFx,updFx,audioInit,ambience,setMuted,muted,SND} from './fx.js';
+import {initFx,updFx,audioInit,ambience,setMuted,setBlocked,muted,SND} from './fx.js';
 import {newPlayer,initPlayer,updatePlayer,updateCamera,camInput,camZoom} from './ranger.js';
 import {initGame,beginPlay,tickGame,hud,save,hasSave,useAction,stepPlayer} from './game.js';
 import {openBuild,closeBuild,buildClick} from './survival.js';
@@ -17,7 +18,7 @@ loadQuality();
 const DOWN={high:'medium',medium:'mobile',mobile:'mobile'};
 function glFail(msg){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;background:#0b0d10;color:#e8e2d6;font:16px/1.5 system-ui;padding:24px;text-align:center';
   d.innerHTML='<div style="max-width:520px"><h2 style="color:#d23a2a;margin:0 0 12px">Affichage 3D indisponible</h2><p>'+msg+'</p><p style="opacity:.75;font-size:14px">Le jeu repassera automatiquement en qualité plus légère.</p><button style="margin-top:14px;padding:10px 18px;background:#7a1414;color:#fff;border:0;border-radius:8px;font-size:15px" onclick="location.reload()">Réessayer</button></div>';document.body.appendChild(d)}
-function stepDown(){try{localStorage.setItem('ts_quality',DOWN[S.qName]||'mobile')}catch(e){}}
+function stepDown(){saveQuality(DOWN[S.qName]||'mobile')}
 let renderer=null;
 for(const o of[{antialias:!MOBILE&&S.qName==='high',powerPreference:'high-performance'},{antialias:false,powerPreference:'default'},{antialias:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:false}]){try{renderer=new THREE.WebGLRenderer({canvas:$('c'),...o});break}catch(e){console.warn('WebGL',e)}}
 if(!renderer){stepDown();glFail('Le navigateur a bloqué WebGL pour cette page après un plantage de la carte graphique. Ferme <b>complètement</b> le navigateur (toutes les fenêtres) puis rouvre-le, ou vérifie que l’accélération matérielle est activée dans les paramètres.');throw new Error('WebGL indisponible')}
@@ -31,12 +32,10 @@ addEventListener('resize',()=>{S.camera.aspect=innerWidth/innerHeight;S.camera.u
 /* ---------- commandes ---------- */
 const inp={mx:0,mz:0,sprint:false,walk:false,spray:false,act:new Set()};S.input=inp;const keys=new Set();let sprintT=false,mouseSpray=false,padSpray=false,padUse=false;
 addEventListener('keydown',e=>{if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();if(e.repeat)return;keys.add(e.code);
-  if(S.state==='play'){if(e.code==='Space')inp.act.add('jump');if(e.code==='KeyE')useAction();if(e.code==='KeyB')openBuild();if(e.code==='KeyJ')openJournal();if(e.code==='KeyV')toggleBinoc();if(e.code==='KeyX')photo();if(e.code==='KeyL')toggleLamp();if(e.code==='Escape'||e.code==='KeyP')pause(true)}
-  else if(S.state==='build'&&(e.code==='Escape'||e.code==='KeyB'))closeBuild()
-  else if(S.state==='journal'&&(e.code==='Escape'||e.code==='KeyJ'))closeJournal()
-  else if(S.state==='talk'&&e.code==='Escape')closeTalk()
-  else if(S.state==='craft'&&e.code==='Escape')closeCraft()
-  else if(S.state==='pause'&&(e.code==='Escape'||e.code==='KeyP'))pause(false)});
+  if(S.state==='play'){if(e.code==='Space')inp.act.add('jump');if(e.code==='KeyE')useAction();if(e.code==='KeyB')openBuild();if(e.code==='KeyJ')openJournal();if(e.code==='KeyV')toggleBinoc();if(e.code==='KeyX')photo();if(e.code==='KeyL')toggleLamp();if(e.code==='KeyP')pause(true)}
+  else if(S.state==='build'&&e.code==='KeyB')closeBuild()
+  else if(S.state==='journal'&&e.code==='KeyJ')closeJournal()
+  else if(S.state==='pause'&&e.code==='KeyP')pause(false)});
 addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{keys.clear();mouseSpray=padSpray=false});
 function readKeys(){let x=0,z=0;if(keys.has('KeyW')||keys.has('KeyZ')||keys.has('ArrowUp'))z+=1;if(keys.has('KeyS')||keys.has('ArrowDown'))z-=1;if(keys.has('KeyA')||keys.has('KeyQ')||keys.has('ArrowLeft'))x-=1;if(keys.has('KeyD')||keys.has('ArrowRight'))x+=1;
   if(joy.id!==null){x+=joy.vx;z-=joy.vy}inp.mx=x;inp.mz=z;inp.sprint=keys.has('ShiftLeft')||keys.has('ShiftRight')||sprintT;inp.walk=keys.has('AltLeft');inp.spray=keys.has('KeyF')||mouseSpray||padSpray;inp.useHeld=keys.has('KeyE')||padUse}
@@ -60,25 +59,29 @@ $('build').addEventListener('click',e=>{const b=e.target.closest('button[data-b]
 on('toast',({t,c})=>{const box=$('toast'),d=document.createElement('div');d.textContent=t;if(c)d.className=c;box.appendChild(d);while(box.children.length>3)box.firstChild.remove();setTimeout(()=>d.remove(),c?5200:3600)});
 
 /* ---------- menus ---------- */
-function pause(on){if(on&&S.state==='play'){S.state='pause';$('pause').classList.remove('hide');renderQ();mouseSpray=padSpray=false;save()}else if(!on&&S.state==='pause'){S.state='play';$('pause').classList.add('hide')}}
+function pause(on){if(!on&&S.state==='pause')showAd('pause_break');if(on&&S.state==='play'){S.state='pause';$('pause').classList.remove('hide');renderQ();mouseSpray=padSpray=false;save()}else if(!on&&S.state==='pause'){S.state='play';$('pause').classList.add('hide')}}
 $('resume').onclick=()=>pause(false);
 $('craft').addEventListener('click',e=>{const t=e.target.closest('#cTabs button');if(t)craftTab(t.dataset.t);const b=e.target.closest('button[data-c]');if(b&&!b.disabled){if(b.dataset.c==='close')closeCraft();else craftClick(b.dataset.c)}if(e.target.id==='craft')closeCraft()});$('bJournal').onclick=()=>openJournal();
 $('journal').addEventListener('click',e=>{const t=e.target.closest('#jTabs button');if(t)journalTab(t.dataset.t);if(e.target.closest('[data-j=close]')||e.target.id==='journal')closeJournal()});$('bPause').onclick=()=>pause(true);$('bMute').onclick=()=>{setMuted(!muted);$('bMute').style.opacity=muted?.4:1};
 function renderQ(){document.querySelectorAll('.qbtn').forEach(b=>b.classList.toggle('on',b.dataset.q===S.qName))}
 document.querySelectorAll('.qbtn').forEach(b=>b.onclick=()=>{if(b.dataset.q===S.qName)return;saveQuality(b.dataset.q);if(S.P&&S.state!=='title')save();location.reload()});
 addEventListener('pagehide',()=>{if(S.state==='play'||S.state==='pause')save()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){pause(true);setMuted(true)}else setMuted(false)});
+// son et pause : onglet caché, publicité ou demande de la plateforme
+let hiddenTab=false;const applySound=()=>setBlocked(hiddenTab||!PF.audio||PF.paused);
+document.addEventListener('visibilitychange',()=>{hiddenTab=document.hidden;if(document.hidden)pause(true);applySound()});
+onPlatform(p=>{if(p)pause(true);applySound()},()=>applySound());applySound();
 
 /* ---------- boucle ---------- */
-let last=performance.now(),saveT=30,fpsN=0,fpsT=0,fpsWarn=false;
+let last=performance.now(),saveT=60,fpsN=0,fpsT=0,fpsWarn=false;
 function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000;let dt=Math.min(.05,raw);last=now;S.time+=dt;
   // surveillance de la fluidité : conseil de qualité si le jeu rame durablement
   if(S.state==='play'&&!fpsWarn){fpsN++;fpsT+=raw;if(fpsT>12){const fps=fpsN/fpsT;fpsN=0;fpsT=0;if(fps<22&&S.qName!=='mobile'){fpsWarn=true;toast(`Le jeu manque de fluidité (${Math.round(fps)} images/s). Dans la pause (II), choisis une qualité plus légère.`,'warn')}}}
-  if(S.state==='play'){readKeys();const spd=stepPlayer(dt,inp);inp.act.clear();updateEnv(dt,S.P.pos);updFx(dt);tickGame(dt);hud(dt);ambience(ENV.rain,ENV.storm);updateCamera(dt,spd);if((saveT-=dt)<=0){saveT=30;save()}}
+  if(S.state==='play'&&!PF.paused){readKeys();const spd=stepPlayer(dt,inp);inp.act.clear();updateEnv(dt,S.P.pos);updFx(dt);tickGame(dt);hud(dt);ambience(ENV.rain,ENV.storm);updateCamera(dt,spd);if((saveT-=dt)<=0){saveT=60;save()}}
   else if(S.state==='title'||S.state==='pause'||S.state==='build'||S.state==='journal'||S.state==='talk'||S.state==='craft'){updateEnv(S.state==='title'?dt:0,S.P.pos);if(S.state==='title'){const t=SITES.towers[0];S.camera.position.set(S.P.pos.x+Math.sin(S.time*.05)*16,S.P.pos.y+6,S.P.pos.z+Math.cos(S.time*.05)*16);S.camera.lookAt(S.P.pos.x,S.P.pos.y+2,S.P.pos.z)}}
   renderer.render(S.scene,S.camera)}
-async function boot(){const status=t=>$('play').textContent=t;status('Création de la vallée…');await new Promise(r=>setTimeout(r,30));
-  buildWorld();initFx();S.P=newPlayer();initPlayer();initGame();S.state='title';requestAnimationFrame(frame);
+async function boot(){const status=t=>$('play').textContent=t;status('Création de la vallée…');loadingProgress(30);await new Promise(r=>setTimeout(r,30));
+  buildWorld();loadingProgress(70);await new Promise(r=>setTimeout(r,10));initFx();S.P=newPlayer();initPlayer();initGame();loadingProgress(95);S.state='title';requestAnimationFrame(frame);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{loadingProgress(100);gameReady()}));
   if(hasSave()){$('newGame').classList.remove('hide');status('Reprendre la patrouille')}else status('Commencer');$('play').disabled=false;
   $('play').onclick=()=>start(false);$('newGame').onclick=()=>start(true);renderQ()}
 function start(fresh){beginPlay(fresh||!hasSave());$('title').classList.add('hide');$('hud').classList.remove('hide');if(MOBILE)$('touch').classList.remove('hide');S.state='play';audioInit();

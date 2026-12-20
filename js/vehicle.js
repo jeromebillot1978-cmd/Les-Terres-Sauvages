@@ -1,3 +1,4 @@
+import {tr,isFR} from './i18n.js';
 // Quad tout-terrain et courses chronométrées à points de passage.
 import {THREE,S,toast,clamp,lerp,damp,angDiff,V} from './core.js';
 import {H,SITES,WR,pushOut,zoneAt,ENV,nightAmt} from './world.js';
@@ -28,7 +29,7 @@ function ringMesh(col){const g=new THREE.Group();const t=new THREE.Mesh(new THRE
   for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,4.4,8),new THREE.MeshStandardMaterial({color:0x3a3a3a}));p.position.set(s*4.2,2.2,0);g.add(p)}g.visible=false;S.scene.add(g);return g}
 function buildTracks(){for(const t of TRACKS){t.pts=t.pts.map(([x,z])=>{const r=Math.hypot(x,z);return r>WR-12?[x*(WR-12)/r,z*(WR-12)/r]:[x,z]});const[x,z]=t.pts[0];
   // panneau de départ
-  const g=new THREE.Group(),y=H(x,z);g.position.set(x,y,z);S.scene.add(g);const c=document.createElement('canvas');c.width=256;c.height=128;const k=c.getContext('2d');k.fillStyle='#16301e';k.fillRect(0,0,256,128);k.strokeStyle='#f2c230';k.lineWidth=5;k.strokeRect(4,4,248,120);k.fillStyle='#fff';k.textAlign='center';k.font='bold 22px Georgia';k.fillText('COURSE DE QUAD',128,48);k.font='19px Georgia';k.fillText(t.name.replace('Circuit ',''),128,84);
+  const g=new THREE.Group(),y=H(x,z);g.position.set(x,y,z);S.scene.add(g);const c=document.createElement('canvas');c.width=256;c.height=128;const k=c.getContext('2d');k.fillStyle='#16301e';k.fillRect(0,0,256,128);k.strokeStyle='#f2c230';k.lineWidth=5;k.strokeRect(4,4,248,120);k.fillStyle='#fff';k.textAlign='center';k.font='bold 22px Georgia';k.fillText(tr('COURSE DE QUAD'),128,48);k.font='19px Georgia';k.fillText(isFR()?t.name.replace('Circuit ',''):tr(t.name),128,84);
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const sp=new THREE.Mesh(new THREE.BoxGeometry(2.6,1.3,.08),new THREE.MeshStandardMaterial({map:tex,roughness:.8}));sp.position.set(-5,2.4,0);g.add(sp);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,2.4,8),new THREE.MeshStandardMaterial({color:0x5a4a3a}));pole.position.set(-5,1.2,0);g.add(pole);
   const a=Math.atan2(t.pts[1][0]-x,t.pts[1][1]-z);g.rotation.y=a;t.start={x,z,yaw:a};t.ring=ringMesh(0x58c374);t.ring.visible=true;t.ring.position.set(x,y,z);t.ring.rotation.y=a}
   for(let i=0;i<2;i++)RINGS.push(ringMesh(i?0x8aa0b0:0xf2c230))}
@@ -86,7 +87,7 @@ function updRace(dt,addRep){const P=S.P;
     if(race.i>=t.pts.length){const tm=race.time,best=QD.best[t.id],m=t.medals,medal=tm<=m[0]?'or':tm<=m[1]?'argent':tm<=m[2]?'bronze':null;const rank={or:3,argent:2,bronze:1}[medal]||0,had=QD.medals[t.id]||0;
       if(!best||tm<best)QD.best[t.id]=tm;if(rank>had){QD.medals[t.id]=rank;addRep(rank*30,`Médaille d’${medal} au ${t.name} !`)}
       toast(`Arrivée ! ${fmt(tm)}${medal?` — médaille d’${medal}`:' — essaie de passer sous '+fmt(m[2])+' pour le bronze'}${!best||tm<best?' (nouveau record)':''}`,'gold');SND.chime();
-      S.onQuad&&S.onQuad('finish',t.id);race=null;S.raceCool=6;hideRings()}else showNext()}}
+      S.onQuad&&S.onQuad('finish',t.id);S.ad&&S.ad('race_end');race=null;S.raceCool=6;hideRings()}else showNext()}}
 export function inRace(){return!!race}
 export function raceTarget(){return race&&race.cd<=0?race.t.pts[race.i]:null}
 export function quadMap(g,edge){const[x,y]=edge(QD.pos.x,QD.pos.z);if(!S.P.quad){g.fillStyle='#58c374';g.fillRect(x-4,y-3,8,6)}

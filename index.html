@@ -1,16 +1,17 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<script src="vendor/playgama-bridge.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Les Terres Sauvages</title>
 <meta name="claude:search" content="Jeu 3D en monde ouvert dans le navigateur : on incarne un garde forestier qui éteint les feux de forêt, monte aux tours de guet, ramasse les déchets et cherche des trésors cachés dans une vallée avec forêt, fermes, mare et montagnes enneigées. Jour et nuit, pluie, orages, brume.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@700;800&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:Bitter;font-weight:700;font-display:swap;src:url(fonts/bitter-latin-700-normal.woff2) format('woff2')}@font-face{font-family:Bitter;font-weight:800;font-display:swap;src:url(fonts/bitter-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:Figtree;font-weight:400;font-display:swap;src:url(fonts/figtree-latin-400-normal.woff2) format('woff2')}@font-face{font-family:Figtree;font-weight:600;font-display:swap;src:url(fonts/figtree-latin-600-normal.woff2) format('woff2')}@font-face{font-family:Figtree;font-weight:800;font-display:swap;src:url(fonts/figtree-latin-800-normal.woff2) format('woff2')}
 :root{--ink:#eef0ea;--dim:#a9b2a4;--panel:rgba(10,16,12,.78);--green:#2f7a44;--green2:#58c374;--gold:#f2c230;--fire:#ff6a2a;--water:#5aa8e8;--line:rgba(255,255,255,.14)}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:#070b08;color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#070b08;color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 button{font:inherit;color:inherit;cursor:pointer;border:0}button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 h1,h2,h3{margin:0;line-height:1.05;font-family:Bitter,Georgia,serif}
 .hide{display:none!important}
@@ -113,7 +114,7 @@ body.touch #keys{display:none}
   <div id="binoc" class="hide"></div><div id="shot" class="hide"></div>
   <div id="reel" class="pane hide"><small>Remontée</small><div class="bar"><i id="reelP" style="width:0;background:#58c374"></i></div><small>Tension de la ligne</small><div class="bar"><i id="reelT" style="width:0"></i></div></div>
   <button id="prompt" class="hide"></button>
-  <div id="keys">ZQSD / flèches bouger · Maj courir · Espace sauter · Clic gauche maintenu ou F arroser · E action · B construire · J journal · V jumelles · X photo · L lampe · Glisser la souris : caméra · Molette zoom · Échap pause</div>
+  <div id="keys">ZQSD / flèches bouger · Maj courir · Espace sauter · Clic gauche maintenu ou F arroser · E action · B construire · J journal · V jumelles · X photo · L lampe · Glisser la souris : caméra · Molette zoom · P pause</div>
 </div>
 
 <div id="touch" class="hide"><div id="joy" class="hide"><div id="knob"></div></div>
@@ -125,7 +126,7 @@ body.touch #keys{display:none}
 </div>
 
 <div id="pause" class="modal hide"><div class="card"><h2>Pause</h2>
-  <div class="help"><b>Déplacements</b><span>ZQSD ou flèches, Maj pour courir, Espace pour sauter</span><b>Arroser</b><span>Maintenir le clic gauche ou F (consomme l’eau de la citerne)</span><b>Action (E)</b><span>Monter aux tours, remplir la citerne, creuser, se reposer au poste, construire la cabane, dormir</span><b>Équipement</b><span>Menu B → Fabrication : hache, pioche, canne à pêche, gourde, sac, lampe (L), jumelles (V), appareil photo (X), trousses. Certains objets demandent l’atelier de ta base</span><b>Fermes et pêche</b><span>Parcelles et mangeoires dans les fermes rénovées ; pêche au bord de la mare : ferre à la touche puis maintiens E en relâchant quand la ligne se tend</span><b>Journal (J)</b><span>Missions du jour, réputation de la vallée, carrière, faune, inventaire</span><b>Construire (B)</b><span>Feu de camp, cabane, manger des baies</span><b>Fermes</b><span>Rénove les 5 fermes abandonnées (maisons orange sur la carte) : chaque chantier se fait avec E et demande des matériaux</span><b>Quad</b><span>Monte avec E. Avance/recule et tourne avec ZQSD ou le joystick, Maj pour le turbo. Passe dans l’arche verte d’un circuit pour lancer une course</span><b>Personnages</b><span>Parle-leur avec E : vétérinaire (trousses), mécanicien (quad, améliorations), marchande (échanges), garde Paul (conseils), fermiers et randonneurs</span><b>Événements 🚨</b><span>Animaux blessés, malades, piégés ou égarés, randonneur perdu, arbres tombés, livraisons… indiqués en haut de l’écran et sur la carte</span><b>Exploration</b><span>Lieux à découvrir (grotte, cascade, mine, refuge, ruines, points de vue), pistes d’animaux rares, tente de campement, expéditions et secrets : voir l’onglet Exploration du journal</span><b>Survie</b><span>La faim baisse avec le temps ; le froid vient la nuit, sous la pluie, en montagne et dans l’eau</span><b>Déchets</b><span>Passe dessus pour les ramasser</span><b>Trésors</b><span>Suis le cercle doré, écoute le détecteur, creuse quand il est « brûlant »</span></div>
+  <div class="help"><b>Déplacements</b><span data-touch="Joystick à gauche, glisse à droite pour tourner la caméra, boutons Courir et Sauter">ZQSD ou flèches, Maj pour courir, Espace pour sauter</span><b>Arroser</b><span data-touch="Maintenir le bouton bleu Arroser (consomme l’eau de la citerne)">Maintenir le clic gauche ou F (consomme l’eau de la citerne)</span><b>Action (E)</b><span>Monter aux tours, remplir la citerne, creuser, se reposer au poste, construire la cabane, dormir</span><b>Équipement</b><span data-touch="Menu Construire → Fabrication : hache, pioche, canne à pêche, gourde, sac, lampe, jumelles, appareil photo, trousses. Certains objets demandent l’atelier de ta base">Menu B → Fabrication : hache, pioche, canne à pêche, gourde, sac, lampe (L), jumelles (V), appareil photo (X), trousses. Certains objets demandent l’atelier de ta base</span><b>Fermes et pêche</b><span data-touch="Parcelles et mangeoires dans les fermes rénovées ; pêche au bord de la mare : ferre à la touche puis maintiens Action en relâchant quand la ligne se tend">Parcelles et mangeoires dans les fermes rénovées ; pêche au bord de la mare : ferre à la touche puis maintiens E en relâchant quand la ligne se tend</span><b>Journal (J)</b><span>Missions du jour, réputation de la vallée, carrière, faune, inventaire</span><b>Construire (B)</b><span>Feu de camp, cabane, manger des baies</span><b>Fermes</b><span data-touch="Rénove les 5 fermes abandonnées (maisons orange sur la carte) : chaque chantier se fait avec le bouton Action et demande des matériaux">Rénove les 5 fermes abandonnées (maisons orange sur la carte) : chaque chantier se fait avec E et demande des matériaux</span><b>Quad</b><span data-touch="Monte avec le bouton Action. Avance/recule et tourne avec le joystick, bouton Courir pour le turbo. Passe dans l’arche verte d’un circuit pour lancer une course">Monte avec E. Avance/recule et tourne avec ZQSD ou le joystick, Maj pour le turbo. Passe dans l’arche verte d’un circuit pour lancer une course</span><b>Personnages</b><span data-touch="Parle-leur avec le bouton Action : vétérinaire (trousses), mécanicien (quad, améliorations), marchande (échanges), garde Paul (conseils), fermiers et randonneurs">Parle-leur avec E : vétérinaire (trousses), mécanicien (quad, améliorations), marchande (échanges), garde Paul (conseils), fermiers et randonneurs</span><b>Événements 🚨</b><span>Animaux blessés, malades, piégés ou égarés, randonneur perdu, arbres tombés, livraisons… indiqués en haut de l’écran et sur la carte</span><b>Exploration</b><span>Lieux à découvrir (grotte, cascade, mine, refuge, ruines, points de vue), pistes d’animaux rares, tente de campement, expéditions et secrets : voir l’onglet Exploration du journal</span><b>Survie</b><span>La faim baisse avec le temps ; le froid vient la nuit, sous la pluie, en montagne et dans l’eau</span><b>Déchets</b><span>Passe dessus pour les ramasser</span><b>Trésors</b><span>Suis le cercle doré, écoute le détecteur, creuse quand il est « brûlant »</span></div>
   <div class="q">Qualité graphique (recharge le jeu) : <button class="qbtn" data-q="high">Élevé</button><button class="qbtn" data-q="medium">Moyen</button><button class="qbtn" data-q="mobile">Mobile</button></div>
   <div class="cta"><button class="big" id="resume">Reprendre</button></div>
 </div></div>
@@ -158,7 +159,7 @@ body.touch #keys{display:none}
 .jbig{font-family:Bitter,serif;font-size:34px;font-weight:800;display:grid}.jbig span{font-family:Figtree,sans-serif;font-size:15px;color:var(--dim);font-weight:600}
 .jgrid{display:grid;grid-template-columns:1fr auto;gap:6px 16px;font-size:15px}.jgrid span{color:var(--dim)}.jx{color:var(--dim);font-weight:600;font-size:13px}.jnote{color:var(--dim);font-size:13px}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="js/main.js"></script>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<script type="module" src="js/boot.js"></script>
 </body>
 </html>

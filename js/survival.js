@@ -85,7 +85,7 @@ export function survUse(c){const P=S.P;
   if(c.k==='fuel'){SV.inv.bois--;c.c.fuel+=90;SND.crackle();toast('Le feu repart.');return true}
   if(c.k==='stage'){const n=COST.cabane[SV.cabin.stage];if(!has(n)){toast(`Il te manque des matériaux : ${costTxt(n)}.`,'warn');return true}pay(n);SV.cabin.stage++;drawCabin();SND.dig();burst(V(SV.cabin.x,P.pos.y+1,SV.cabin.z),0x8a6a48,16,3,.4,.8);
     toast(SV.cabin.stage>=3?'Ta cabane est terminée ! Tu peux y dormir et y sauvegarder.':`${n.label} terminé${n.label==='Fondations'?'es':'s'} !`,'gold');S.onBuild&&S.onBuild('stage');return true}
-  if(c.k==='sleep'){const night=nightAmt()>.3;if(night){ENV.day=.02;toast('Tu dors à l’abri… Le jour se lève.','gold')}else toast('Tu te reposes un moment.','gold');P.hp=100;P.st=100;SV.heat=100;SV.food=Math.max(0,SV.food-10);S.onBuild&&S.onBuild('sleep');return true}
+  if(c.k==='sleep'){S.ad&&S.ad('rest');const night=nightAmt()>.3;if(night){ENV.day=.02;toast('Tu dors à l’abri… Le jour se lève.','gold')}else toast('Tu te reposes un moment.','gold');P.hp=100;P.st=100;SV.heat=100;SV.food=Math.max(0,SV.food-10);S.onBuild&&S.onBuild('sleep');return true}
   return false}
 export function survTick(dt){const P=S.P;
   // ramassage en passant dessus

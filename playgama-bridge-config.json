@@ -1,0 +1,13 @@
+{
+    "advertisement": {
+        "interstitial": {
+            "placementFallback": "pause_break",
+            "placements": [
+                { "id": "pause_break" },
+                { "id": "rest" },
+                { "id": "faint" },
+                { "id": "race_end" }
+            ]
+        }
+    }
+}
